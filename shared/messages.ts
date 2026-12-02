@@ -1,4 +1,10 @@
 export const messages = {
+  "Library administration": { en: "Library administration", uz: "Kutubxona boshqaruvi", ru: "Управление библиотекой" },
+  "University library": { en: "University library", uz: "Universitet kutubxonasi", ru: "Университетская библиотека" },
+  "Manage books, readers, and borrowing in one place.": { en: "Manage books, readers, and borrowing in one place.", uz: "Kitoblar, kitobxonlar va kitob berishni yagona tizimda boshqaring.", ru: "Управляйте книгами, читателями и выдачей в единой системе." },
+  "Sign in with your staff account to continue.": { en: "Sign in with your staff account to continue.", uz: "Davom etish uchun xodim hisobingiz bilan kiring.", ru: "Войдите с учётной записью сотрудника, чтобы продолжить." },
+  "Staff access only": { en: "Staff access only", uz: "Faqat xodimlar uchun", ru: "Только для сотрудников" },
+  "Workspace": { en: "Workspace", uz: "Ish maydoni", ru: "Рабочее пространство" },
   "Book pages": { en: "Book pages", uz: "Kitob sahifalari", ru: "Страницы книг" },
   "Failed to save publisher. Please try again.": { en: "Failed to save publisher. Please try again.", uz: "Nashriyotni saqlab bo‘lmadi. Qayta urinib ko‘ring.", ru: "Не удалось сохранить издательство. Попробуйте ещё раз." },
   "Save and select": { en: "Save and select", uz: "Saqlash va tanlash", ru: "Сохранить и выбрать" },

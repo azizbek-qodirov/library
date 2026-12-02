@@ -13,6 +13,7 @@ import CategoriesSection from './Categories';
 import PublishersSection from './Publishers';
 import RecommendedSection from './Recommended';
 import UsersSection from './UsersSection';
+import UniversityBrand from './UniversityBrand';
 
 type SectionData = {
   users: ComponentProps<typeof UsersSection>['savedData'];
@@ -94,10 +95,7 @@ const LibrarianDashboard = ({ onSignOut }: { onSignOut: () => void }) => {
           aria-expanded={menuOpen} aria-controls="staff-navigation" onClick={() => setMenuOpen(open => !open)}>
           <Icon name={menuOpen ? 'close' : 'menu'} />
         </button>
-        <div className="staff-brand">
-          <span className="staff-brand-icon"><Icon name="library" size={22} /></span>
-          <strong>{t('Oxus Library')}</strong>
-        </div>
+        <UniversityBrand />
         <div className="staff-header-actions">
           <LanguageSelect />
           <button className="staff-icon-button staff-sign-out" type="button"
@@ -109,6 +107,7 @@ const LibrarianDashboard = ({ onSignOut }: { onSignOut: () => void }) => {
       </header>
       {menuOpen && <div className="staff-menu-backdrop" aria-hidden="true" onClick={closeMenu} />}
       <aside className={`library-sidebar${menuOpen ? ' is-open' : ''}`} id="staff-navigation">
+        <div className="staff-sidebar-label">{t('Workspace')}</div>
         <nav ref={navigation} className="library-sidebar-nav" aria-label={t('Dashboard navigation')}>
           {menuItems.map(item => (
             <button key={item.id} type="button" className="staff-nav-link"
@@ -122,6 +121,10 @@ const LibrarianDashboard = ({ onSignOut }: { onSignOut: () => void }) => {
             </button>
           ))}
         </nav>
+        <div className="staff-sidebar-footer">
+          <Icon name="library" size={18} />
+          <span>{t('University library')}</span>
+        </div>
       </aside>
       <main className="staff-main">
         <div className="staff-location">
