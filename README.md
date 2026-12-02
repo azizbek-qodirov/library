@@ -12,6 +12,14 @@ Install Go 1.24.5, Node 22, PostgreSQL, MinIO, and the `migrate` CLI with Postgr
 4. Install frontend dependencies with `(cd frontend && npm ci) && (cd librarian && npm ci)`.
 5. Run `make run`. Open the catalog at [localhost:5173](http://localhost:5173), the librarian app at [localhost:5174](http://localhost:5174), and Swagger at [localhost:8088/api/swagger/index.html](http://localhost:8088/api/swagger/index.html). Press Ctrl+C to stop all four processes.
 
+On Windows, install **Git for Windows** (including Git Bash), Go, and Node.js, then reopen your terminal. After completing the database, environment, migration, and npm setup above, run this from Command Prompt or PowerShell in the repository folder:
+
+```bat
+.\scripts\dev.cmd
+```
+
+The Windows launcher uses Git Bash, so `make` is not required to start the project. In Git Bash itself, use `bash scripts/dev.sh`. Command Prompt does not interpret `.sh` scripts; invoking one directly can open a file association and return without showing server output. For a custom Git installation, set `GIT_BASH` to its full `bin\bash.exe` path. Startup prints build progress and the service that stopped if the stack exits. Go dependencies can take time to download on the first build. The launcher starts the two Go services and two Vite servers; PostgreSQL, MinIO, and migrations are still prerequisites.
+
 The gateway checks `STAFF_USERNAME` and `STAFF_PASSWORD` for staff routes. Unconfigured staff access is disabled. The browser keeps credentials in memory until sign-out or refresh. Use HTTPS for the public gateway in production. Keep the gRPC listener on loopback or a private service network accessible to the gateway only. Set `LIBRARY_GRPC_ADDRESS` and `GRPC_BIND_ADDRESS` when running across separate containers. Configure `MINIO_PUBLIC_URL` to the browser-accessible HTTPS base URL for the cover bucket. Use a bucket dedicated to public cover images.
 
 ## Upgrade an existing database
