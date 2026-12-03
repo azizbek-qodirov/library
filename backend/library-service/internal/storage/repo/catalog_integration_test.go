@@ -19,6 +19,11 @@ import (
 
 func testDatabase(t *testing.T, beforeInventory func(*sql.DB)) *sql.DB {
 	t.Helper()
+	return testDatabaseBefore(t, "000003_inventory_and_catalog.up.sql", beforeInventory)
+}
+
+func testDatabaseBefore(t *testing.T, beforeName string, before func(*sql.DB)) *sql.DB {
+	t.Helper()
 	dsn := os.Getenv("LIBRARY_TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("set LIBRARY_TEST_DATABASE_URL to run against PostgreSQL")
@@ -51,8 +56,8 @@ func testDatabase(t *testing.T, beforeInventory func(*sql.DB)) *sql.DB {
 		t.Fatalf("locate migrations: %v", err)
 	}
 	for _, migration := range migrations {
-		if beforeInventory != nil && filepath.Base(migration) == "000003_inventory_and_catalog.up.sql" {
-			beforeInventory(db)
+		if before != nil && filepath.Base(migration) == beforeName {
+			before(db)
 		}
 		data, err := os.ReadFile(migration)
 		if err != nil {
@@ -216,6 +221,14 @@ func TestCatalogInventory(t *testing.T) {
 	renewed, err := loans.Get(ctx, &pb.ByID{Id: secondID})
 	if err != nil || renewed.ExtensionDate != "2026-02-01" {
 		t.Fatalf("renewed loan %+v: %v", renewed, err)
+	}
+	beforeExtension, err := loans.GetAll(ctx, &pb.BorrowingsGetAllReq{Limit: 10, Status: "borrowed", DueDate: "2026-01-31"})
+	if err != nil || beforeExtension.TotalCount != 0 {
+		t.Fatalf("renewed loan must not match its old deadline: %+v, %v", beforeExtension, err)
+	}
+	onExtension, err := loans.GetAll(ctx, &pb.BorrowingsGetAllReq{Limit: 10, Status: "borrowed", DueDate: "2026-02-01"})
+	if err != nil || onExtension.TotalCount != 1 {
+		t.Fatalf("renewed loan must match its extended deadline: %+v, %v", onExtension, err)
 	}
 	for range 2 {
 		if _, err := loans.SetStatus(ctx, secondID, "returned"); err != nil {

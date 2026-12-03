@@ -1,3 +1,4 @@
+import { libraryToday } from '../../../shared/dates';
 import { useI18n } from '../../../shared/i18n';
 import { usePaginatedList } from './usePaginatedList';
 import { staffFetch } from './api';
@@ -59,6 +60,7 @@ const AuthorsSection = ({ savedData, onDataChange }: Props) => {
       return;
     }
 
+    if (formData.birth_date && formData.birth_date > libraryToday()) { alert(t('Birth date cannot be in the future.')); return; }
     actionAbortController.current = new AbortController();
     const signal = actionAbortController.current.signal;
 
@@ -249,6 +251,7 @@ const AuthorsSection = ({ savedData, onDataChange }: Props) => {
                 <input
                   type="date"
                   className="form-control"
+                  max={libraryToday()}
                   value={formData.birth_date}
                   onChange={(e) => setFormData(prev => ({ ...prev, birth_date: e.target.value }))}
                 />

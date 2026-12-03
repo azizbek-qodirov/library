@@ -36,8 +36,13 @@ func (r *UserRepo) CreateUser(ctx context.Context, req *pb.UserCreateReq) (*pb.V
 	return &pb.Void{}, nil
 }
 
+const userAccountJSON = `to_jsonb(u) || jsonb_build_object('account_status', CASE
+ WHEN coalesce(btrim(u.email),'') = '' THEN 'no_email'
+ WHEN EXISTS(SELECT 1 FROM reader_accounts a WHERE a.user_id=u.id AND a.password_hash IS NOT NULL) THEN 'active'
+ ELSE 'pending' END)`
+
 func (r *UserRepo) GetUser(ctx context.Context, req *pb.ByID) (*pb.UserGetRes, error) {
-	return readJSON[pb.UserGetRes](r.db.QueryRowContext(ctx, "SELECT to_jsonb(u) FROM users u WHERE id = $1", req.Id))
+	return readJSON[pb.UserGetRes](r.db.QueryRowContext(ctx, "SELECT "+userAccountJSON+" FROM users u WHERE id = $1", req.Id))
 }
 
 func (r *UserRepo) UpdateUser(ctx context.Context, req *pb.UserUpdateReq) (*pb.Void, error) {
@@ -82,7 +87,7 @@ func (r *UserRepo) GetAllUsers(ctx context.Context, req *pb.UsersGetAllReq) (*pb
 		query.add(" AND role = $%d", req.Role)
 	}
 	page, args := query.page(" ORDER BY full_name, id", req.Limit, req.Offset)
-	rows, err := r.db.QueryContext(ctx, "SELECT to_jsonb(u)"+page, args...)
+	rows, err := r.db.QueryContext(ctx, "SELECT "+userAccountJSON+page, args...)
 	if err != nil {
 		return nil, err
 	}

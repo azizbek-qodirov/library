@@ -1,0 +1,29 @@
+.reader-page { padding: 120px 1rem 3rem; min-height: 100dvh; color: #143352; background: #f7fafc; }
+.reader-auth-card { max-width: 470px; padding: clamp(1.5rem, 4vw, 2.5rem); margin: 0 auto; background: #fff; border: 1px solid #dee6ed; border-radius: 14px; box-shadow: 0 12px 40px #1433520a; }
+.reader-auth-card h1, .reader-account h1 { font-family: Georgia, serif; font-size: clamp(1.8rem, 4vw, 2.25rem); margin-bottom: 1rem; }
+.reader-auth-card .form-control { min-height: 48px; font-size: 1rem; }
+.reader-auth-card .btn { min-height: 44px; }
+.reader-page .btn-primary { --bs-btn-bg: #176fc2; --bs-btn-border-color: #176fc2; --bs-btn-hover-bg: #125b9f; --bs-btn-hover-border-color: #125b9f; }
+.reader-page .form-control:read-only { background: #f1f6fb; }
+.reader-eyebrow { font-size: .7rem; letter-spacing: .1em; font-weight: 600; color: #52667a; margin-bottom: .75rem; }
+.reader-symbol { display: inline-flex; align-items: center; justify-content: center; height: 52px; width: 52px; background: #e6f7ff; color: #176fc2; border-radius: 12px; margin-bottom: 1.5rem; }
+.reader-help { font-size: .85rem; color: #52667a; margin-top: 1.5rem; }
+.reader-email, .reader-profile-fields dd { overflow-wrap: anywhere; }
+.reader-account { max-width: 1080px; }
+.reader-account .card { border-color: #dee6ed; border-radius: 12px; }
+.reader-account .card-body { padding: clamp(1.2rem, 3vw, 2rem); }
+.reader-profile-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.3rem; margin: 1.5rem 0 0; }
+.reader-profile-fields dt { color: #52667a; font-size: .8rem; font-weight: 500; margin-bottom: .3rem; }
+.reader-profile-fields dd { margin: 0; }
+.reader-loan { display: grid; grid-template-columns: minmax(0, 1fr) 150px 100px; align-items: center; gap: 1rem; padding: 1.1rem 0; border-top: 1px solid #dee6ed; }
+.reader-loan .badge { justify-self: end; }
+.reader-sign-in { white-space: nowrap; font-size: .8rem; min-height: 40px; display: inline-flex; gap: .4rem; align-items: center; }
+@media(max-width: 575px) {
+ .reader-page { padding-top: 100px; }
+ .reader-profile-fields { grid-template-columns: minmax(0, 1fr); }
+ .reader-loan { grid-template-columns: minmax(0, 1fr) auto; }
+ .reader-loan > div:first-child { grid-column: 1 / -1; }
+ .reader-sign-in { padding: .4rem .5rem; }
+}
+
+.reader-account h1 { overflow-wrap: anywhere; }

@@ -67,7 +67,13 @@ func (h *HTTPHandler) CreateUser(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"message": "User created successfully"})
+	delivery := "no_email"
+	if strings.TrimSpace(req.Email) != "" {
+		mailCtx, mailCancel := context.WithTimeout(c.Request.Context(), 25*time.Second)
+		defer mailCancel()
+		delivery = h.inviteReader(mailCtx, req.Email)
+	}
+	c.JSON(http.StatusCreated, gin.H{"message": "User created successfully", "invitation_status": delivery})
 }
 
 // GetUserByID godoc
@@ -158,8 +164,13 @@ func (h *HTTPHandler) UpdateUser(c *gin.Context) {
 		Body: body,
 	}
 
-	ctx, cancel := context.WithTimeout(c.Request.Context(), time.Second*5)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 30*time.Second)
 	defer cancel()
+	previous, err := h.US.GetUser(ctx, &pb.ByID{Id: id})
+	if err != nil {
+		errors.HandleGRPCError(c, err, "Get user")
+		return
+	}
 
 	_, err = h.US.UpdateUser(ctx, req)
 	if err != nil {
@@ -167,7 +178,11 @@ func (h *HTTPHandler) UpdateUser(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "User updated successfully"})
+	delivery := "unchanged"
+	if strings.ToLower(strings.TrimSpace(previous.GetEmail())) != strings.ToLower(strings.TrimSpace(body.Email)) && strings.TrimSpace(body.Email) != "" {
+		delivery = h.inviteReader(ctx, body.Email)
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "User updated successfully", "invitation_status": delivery})
 }
 
 // DeleteUser godoc

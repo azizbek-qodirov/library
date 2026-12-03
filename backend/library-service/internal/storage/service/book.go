@@ -59,6 +59,9 @@ func validateBook(title, publishedDate string, pages, copies, year int32) error 
 	if pages <= 0 || copies < 0 {
 		return status.Error(codes.InvalidArgument, "page count must be positive and total copies cannot be negative")
 	}
+	if copies > 10000 {
+		return status.Error(codes.InvalidArgument, "total copies cannot exceed 10000 per title")
+	}
 	if year < 0 || year > 9999 {
 		return status.Error(codes.InvalidArgument, "publication year must be between 1 and 9999, or zero to clear it")
 	}

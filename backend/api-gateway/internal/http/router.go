@@ -46,6 +46,9 @@ import (
 // @tag.description File management methods
 
 func NewRouter(h *handlers.HTTPHandler, logger *l.Logger, cfg *config.Config) *gin.Engine {
+	if h.Config == nil {
+		h.Config = cfg
+	}
 	router := gin.Default()
 
 	router.GET("api/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
@@ -86,6 +89,17 @@ func NewRouter(h *handlers.HTTPHandler, logger *l.Logger, cfg *config.Config) *g
 		c.Header("Cache-Control", "no-store")
 		c.Status(http.StatusNoContent)
 	})
+
+	reader := router.Group("/reader")
+	reader.Use(h.ReaderGuard())
+	reader.POST("/access", h.ReaderAccess)
+	reader.POST("/setup/check", h.ReaderCheckSetup)
+	reader.POST("/setup/password", h.ReaderSetPassword)
+	reader.POST("/login", h.ReaderLogin)
+	reader.POST("/logout", h.ReaderLogout)
+	reader.GET("/me", h.ReaderMe)
+	reader.GET("/loans", h.ReaderLoans)
+	staff.POST("/user/:id/invite", h.InviteReader)
 
 	// Users
 	staff.POST("/user", h.CreateUser)

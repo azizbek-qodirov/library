@@ -54,6 +54,7 @@ export interface User {
   email?: string;
   phone?: string;
   role: 'student' | 'teacher';
+  account_status?: 'no_email' | 'pending' | 'active';
   created_at?: string;
   updated_at?: string;
 }

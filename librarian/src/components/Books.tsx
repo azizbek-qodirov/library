@@ -132,6 +132,13 @@ const BooksSection: React.FC<Props> = ({ savedData, onDataChange }) => {
             return;
         }
 
+        if (!Number.isInteger(formData.page_count) || formData.page_count <= 0) {
+            alert(t('Page count must be a positive whole number.')); return;
+        }
+        if (!Number.isInteger(formData.total_copies) || formData.total_copies < 0 || formData.total_copies > 10000) {
+            alert(t('Total copies must be a whole number between 0 and 10000.')); return;
+        }
+
         // Create new AbortController for this operation
         actionAbortController.current = new AbortController();
         const signal = actionAbortController.current.signal;

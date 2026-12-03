@@ -160,7 +160,7 @@ export default function BookEditor({
                                 className="form-control"
                                 min="0"
                                 value={formData.page_count}
-                                onChange={(e) => setFormData(prev => ({ ...prev, page_count: parseInt(e.target.value) || 0 }))}
+                                onChange={(e) => setFormData(prev => ({ ...prev, page_count: Number(e.target.value) }))}
                             />
                         </div>
                         <div className="col-md-3 mb-3">
@@ -189,8 +189,10 @@ export default function BookEditor({
                                 type="number"
                                 className="form-control"
                                 min="0"
+                                max={10000}
+                                step={1}
                                 value={formData.total_copies}
-                                onChange={(e) => setFormData(prev => ({ ...prev, total_copies: parseInt(e.target.value) || 0 }))}
+                                onChange={(e) => setFormData(prev => ({ ...prev, total_copies: Number(e.target.value) }))}
                             />
                         </div>
                         <div className="col-md-4 mb-3">

@@ -107,6 +107,7 @@ type UserGetRes struct {
 	Role          string                 `protobuf:"bytes,6,opt,name=role,proto3" json:"role,omitempty"`
 	CreatedAt     string                 `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     string                 `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	AccountStatus string                 `protobuf:"bytes,9,opt,name=account_status,json=accountStatus,proto3" json:"account_status,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -193,6 +194,13 @@ func (x *UserGetRes) GetCreatedAt() string {
 func (x *UserGetRes) GetUpdatedAt() string {
 	if x != nil {
 		return x.UpdatedAt
+	}
+	return ""
+}
+
+func (x *UserGetRes) GetAccountStatus() string {
+	if x != nil {
+		return x.AccountStatus
 	}
 	return ""
 }
@@ -464,7 +472,7 @@ const file_library_submodule_user_proto_rawDesc = "" +
 	"group_name\x18\x02 \x01(\tR\tgroupName\x12\x14\n" +
 	"\x05email\x18\x03 \x01(\tR\x05email\x12\x14\n" +
 	"\x05phone\x18\x04 \x01(\tR\x05phone\x12\x12\n" +
-	"\x04role\x18\x05 \x01(\tR\x04role\"\x88\x02\n" +
+	"\x04role\x18\x05 \x01(\tR\x04role\"\xaf\x02\n" +
 	"\n" +
 	"UserGetRes\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
@@ -477,7 +485,8 @@ const file_library_submodule_user_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\a \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\b \x01(\tR\tupdatedAtB\r\n" +
+	"updated_at\x18\b \x01(\tR\tupdatedAt\x12%\n" +
+	"\x0eaccount_status\x18\t \x01(\tR\raccountStatusB\r\n" +
 	"\v_group_nameB\b\n" +
 	"\x06_emailB\b\n" +
 	"\x06_phone\"\x8c\x01\n" +

@@ -215,11 +215,11 @@ const SearchableSelectAsync: React.FC<SearchableSelectAsyncProps> = ({
             return (
               <span
                 key={`${val}-${options.length}`}
-                className="badge bg-primary d-flex align-items-center gap-1"
+                className="library-selected-option badge bg-primary d-flex align-items-center gap-1"
                 style={{ fontSize: '0.875rem' }}
                 title={val}
               >
-                {label}
+                <span className="library-option-label">{label}</span>
                 {!disabled && (
                   <button
                     type="button"

@@ -94,7 +94,7 @@ category = create_and_find("category", "categories", {"name": marker})
 api(f"/category/{category}", "PUT", {"name": marker, "description": "Updated category"})
 assert api(f"/category/{category}")["description"] == "Updated category"
 
-png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2NsAAAAASUVORK5CYII=")
+png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==")
 boundary = "library-api-smoke"
 multipart = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="cover.png"\r\n'
              'Content-Type: application/octet-stream\r\n\r\n').encode()

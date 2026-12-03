@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM golang:1.24.5-alpine AS proto
+FROM golang:1.26.11-alpine AS proto
 ARG TARGETARCH
 RUN apk add --no-cache ca-certificates curl unzip
 RUN case "$TARGETARCH" in amd64) arch=x86_64 ;; arm64) arch=aarch_64 ;; *) exit 1 ;; esac \
@@ -30,7 +30,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     (cd backend/api-gateway && go test ./... && go build -trimpath -o /out/gateway . && go build -trimpath -o /out/libraryctl ./cmd/libraryctl) \
     && (cd backend/library-service && go test ./... && go build -trimpath -o /out/library-service ./cmd)
 
-FROM golang:1.24.5-alpine AS object-storage-build
+FROM golang:1.26.11-alpine AS object-storage-build
 ENV CGO_ENABLED=0
 RUN apk add --no-cache ca-certificates
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \

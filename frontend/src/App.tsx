@@ -5,6 +5,10 @@ import "./App.css";
 import Categories from "./components/Categories";
 import Main from "./components/Main";
 import Navigation from "./components/Navigation";
+import ReaderProvider from './components/ReaderProvider';
+import ReaderLogin from './components/ReaderLogin';
+import ReaderSetup from './components/ReaderSetup';
+import ReaderAccount from './components/ReaderAccount';
 import ErrorBoundary from "./components/ErrorBoundary";
 
 function App() {
@@ -15,6 +19,7 @@ function App() {
   return (
     <ErrorBoundary t={t}>
       <BrowserRouter>
+        <ReaderProvider>
         <div className="app">
           <Navigation />
           <main className="page-content">
@@ -22,10 +27,14 @@ function App() {
               <Routes>
                 <Route path="/" element={<Main />} />
                 <Route path="/categories" element={<Categories />} />
+                <Route path="/login" element={<ReaderLogin />} />
+                <Route path="/account/setup" element={<ReaderSetup />} />
+                <Route path="/account" element={<ReaderAccount />} />
               </Routes>
             </ErrorBoundary>
           </main>
         </div>
+      </ReaderProvider>
       </BrowserRouter>
     </ErrorBoundary>
   );

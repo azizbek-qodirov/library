@@ -73,6 +73,10 @@ func (h *HTTPHandler) CreateFile(c *gin.Context) {
 		errors.BadRequest(c, "Cover must be a JPEG, PNG, GIF, or WebP image")
 		return
 	}
+	if err := validateCoverImage(file); err != nil {
+		errors.BadRequest(c, err.Error())
+		return
+	}
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		errors.InternalError(c, "Read image")
 		return

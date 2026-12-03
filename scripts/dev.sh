@@ -19,7 +19,7 @@ trap 'exit 143' TERM
 
 for tool in go node; do
     if ! command -v "$tool" >/dev/null 2>&1; then
-        echo "Missing $tool. Install Go 1.24.5+ and Node.js 22+, then reopen your terminal." >&2
+        echo "Missing $tool. Install Go 1.26.11+ and Node.js 22+, then reopen your terminal." >&2
         exit 1
     fi
 done

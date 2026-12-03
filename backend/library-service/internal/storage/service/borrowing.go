@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"database/sql"
+	"library/internal/pkg/funcs"
 	"time"
 
 	"google.golang.org/grpc/codes"
@@ -81,6 +82,9 @@ func validateLoanDates(from, due, extension, returned string) error {
 	if startErr != nil || dueErr != nil || deadline.Before(start) {
 		return status.Error(codes.InvalidArgument, "due date must be on or after the checkout date")
 	}
+	if start.After(funcs.LibraryToday()) {
+		return status.Error(codes.InvalidArgument, "checkout date cannot be in the future")
+	}
 	if extension != "" {
 		extended, err := time.Parse(time.DateOnly, extension)
 		if err != nil || extended.Before(deadline) {
@@ -89,8 +93,8 @@ func validateLoanDates(from, due, extension, returned string) error {
 	}
 	if returned != "" {
 		date, err := time.Parse(time.DateOnly, returned)
-		if err != nil || date.Before(start) {
-			return status.Error(codes.InvalidArgument, "return date must be on or after the checkout date")
+		if err != nil || date.Before(start) || date.After(funcs.LibraryToday()) {
+			return status.Error(codes.InvalidArgument, "return date must be between the checkout date and today")
 		}
 	}
 	return nil

@@ -30,11 +30,15 @@ const UserForm = ({ user, onSave, onCancel, isLoading }: {
         <h5 className="mb-0">{user ? t("Edit User") : t("Add New User")}</h5>
       </div>
       <div className="card-body">
+        <p className="text-muted small">{t('A password setup invitation is emailed to the registered address. Borrowers cannot edit their profile.')}</p>
+        {user && user.email?.trim().toLowerCase() !== formData.email.trim().toLowerCase() && <p className="alert alert-warning" role="status">{t('Changing the email signs the reader out and requires password setup again.')}</p>}
+        {user && !formData.email.trim() && <p className="text-muted small">{t('An email is needed for online access. Existing borrowing records remain usable without one.')}</p>}
         <form onSubmit={handleSubmit}>
           <div className="row">
             <div className="col-md-6 mb-3">
               <label className="form-label fw-semibold" htmlFor="borrower-full-name">{t("Full Name *")}</label>
               <input
+                maxLength={256}
                 id="borrower-full-name"
                 type="text"
                 className="form-control"
@@ -44,8 +48,10 @@ const UserForm = ({ user, onSave, onCancel, isLoading }: {
               />
             </div>
             <div className="col-md-6 mb-3">
-              <label className="form-label fw-semibold" htmlFor="borrower-group-name">{t("Group Name")}</label>
+              <label className="form-label fw-semibold" htmlFor="borrower-group-name">{t("Group Name")}{!user && formData.role === 'student' ? ' *' : ''}</label>
               <input
+                required={!user && formData.role === 'student'}
+                maxLength={256}
                 id="borrower-group-name"
                 type="text"
                 className="form-control"
@@ -56,8 +62,10 @@ const UserForm = ({ user, onSave, onCancel, isLoading }: {
           </div>
           <div className="row">
             <div className="col-md-6 mb-3">
-              <label className="form-label fw-semibold" htmlFor="borrower-email">{t("Email")}</label>
+              <label className="form-label fw-semibold" htmlFor="borrower-email">{t("Email")}{!user ? ' *' : ''}</label>
               <input
+                required={!user}
+                maxLength={254}
                 id="borrower-email"
                 type="email"
                 className="form-control"
@@ -66,8 +74,10 @@ const UserForm = ({ user, onSave, onCancel, isLoading }: {
               />
             </div>
             <div className="col-md-6 mb-3">
-              <label className="form-label fw-semibold" htmlFor="borrower-phone">{t("Phone")}</label>
+              <label className="form-label fw-semibold" htmlFor="borrower-phone">{t("Phone")}{!user ? ' *' : ''}</label>
               <input
+                required={!user}
+                maxLength={20}
                 id="borrower-phone"
                 type="tel"
                 className="form-control"
@@ -77,7 +87,7 @@ const UserForm = ({ user, onSave, onCancel, isLoading }: {
             </div>
           </div>
           <div className="mb-4">
-            <label className="form-label fw-semibold" htmlFor="borrower-role">{t("Role *")}</label>
+            <label className="form-label fw-semibold" htmlFor="borrower-role">{t("Borrower type *")}</label>
             <select
               id="borrower-role"
               className="form-select"

@@ -1,3 +1,6 @@
+import { useReader } from '../reader-session';
+import { Icon } from '../../../shared/Icon';
+import '../styles/reader.css';
 import { useI18n } from '../../../shared/i18n';
 import { LanguageSelect } from '../../../shared/LanguageSelect';
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -5,6 +8,7 @@ import { Link, useLocation } from "react-router-dom";
 
 function Navigation() {
   const { t } = useI18n();
+  const { user } = useReader();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
@@ -77,6 +81,9 @@ function Navigation() {
           </ul>
         </div>
         <div className="public-nav-actions">
+          <Link to={user ? '/account' : '/login'} className="btn btn-outline-primary reader-sign-in" onClick={handleNavClick}>
+            <Icon name="users" size={16} /><span>{t(user ? 'My account' : 'Sign in')}</span>
+          </Link>
           <LanguageSelect />
           {/* Toggle button for mobile view */}
           <button

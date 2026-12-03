@@ -22,6 +22,14 @@ type Config struct {
 	MINIO_BUCKET_NAME string
 
 	CORS_ALLOWED_ORIGINS string
+	READER_PUBLIC_URL    string
+	READER_COOKIE_SECURE bool
+	SMTP_HOST            string
+	SMTP_PORT            string
+	SMTP_FROM            string
+	SMTP_USERNAME        string
+	SMTP_PASSWORD        string
+	SMTP_TLS_MODE        string
 }
 
 func Load() Config {
@@ -45,6 +53,14 @@ func Load() Config {
 
 	config.CORS_ALLOWED_ORIGINS = cast.ToString(get("CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173,http://localhost:5174"))
 
+	config.READER_PUBLIC_URL = cast.ToString(get("READER_PUBLIC_URL", "http://localhost:5173"))
+	config.READER_COOKIE_SECURE = cast.ToBool(get("READER_COOKIE_SECURE", false))
+	config.SMTP_HOST = os.Getenv("SMTP_HOST")
+	config.SMTP_PORT = cast.ToString(get("SMTP_PORT", "587"))
+	config.SMTP_FROM = os.Getenv("SMTP_FROM")
+	config.SMTP_USERNAME = os.Getenv("SMTP_USERNAME")
+	config.SMTP_PASSWORD = os.Getenv("SMTP_PASSWORD")
+	config.SMTP_TLS_MODE = cast.ToString(get("SMTP_TLS_MODE", "starttls"))
 	return config
 }
 

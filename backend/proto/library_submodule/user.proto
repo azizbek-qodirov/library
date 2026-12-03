@@ -31,6 +31,7 @@ message UserGetRes {
     string role = 6;
     string created_at = 7;
     string updated_at = 8;
+    string account_status = 9;
 };
 
 message UserUpdateBody {

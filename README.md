@@ -4,7 +4,7 @@ The public React app serves the catalog. The librarian React app manages books, 
 
 ## Run locally
 
-Install Go 1.24.5, Node 22, PostgreSQL, MinIO, and the `migrate` CLI with PostgreSQL support.
+Install Go 1.26.11, Node 22, PostgreSQL, MinIO, and the `migrate` CLI with PostgreSQL support.
 
 1. Start PostgreSQL and create an empty `library_db` database. Start MinIO and create credentials that can manage the cover bucket.
 2. Copy each `.env.example` to `.env` in `backend/library-service/`, `backend/api-gateway/`, `frontend/`, and `librarian/`. Set your PostgreSQL, MinIO, and librarian credentials in the backend files.
@@ -21,6 +21,24 @@ On Windows, install **Git for Windows** (including Git Bash), Go, and Node.js, t
 The Windows launcher uses Git Bash, so `make` is not required to start the project. In Git Bash itself, use `bash scripts/dev.sh`. Command Prompt does not interpret `.sh` scripts; invoking one directly can open a file association and return without showing server output. For a custom Git installation, set `GIT_BASH` to its full `bin\bash.exe` path. Startup prints build progress and the service that stopped if the stack exits. Go dependencies can take time to download on the first build. The launcher starts the two Go services and two Vite servers; PostgreSQL, MinIO, and migrations are still prerequisites.
 
 The gateway checks `STAFF_USERNAME` and `STAFF_PASSWORD` for staff routes. Unconfigured staff access is disabled. The browser keeps credentials in memory until sign-out or refresh. Use HTTPS for the public gateway in production. Keep the gRPC listener on loopback or a private service network accessible to the gateway only. Set `LIBRARY_GRPC_ADDRESS` and `GRPC_BIND_ADDRESS` when running across separate containers. Configure `MINIO_PUBLIC_URL` to the browser-accessible HTTPS base URL for the cover bucket. Use a bucket dedicated to public cover images.
+
+## Reader accounts and email invitations
+
+Both students and teachers are borrowers and use the same invitation, password setup, sign-in and personal account flow. Only a librarian can create or edit either type of borrower profile. The staff form collects full name, group, email, phone and borrower type (student or teacher). New registrations require an email and phone; the group is required for new students and optional for teachers. Existing borrower records can still be edited with missing contact or group fields. Creating a borrower with an email automatically attempts to send a password setup invitation. The Users list shows whether the password is pending or the account is active and provides **Resend invitation**. A saved borrower is retained if mail is unavailable; the UI explicitly reports that delivery failed so staff can fix the settings and retry.
+
+Readers use **Sign in** in the public catalog. They enter their registered email first: an account without a password receives a setup email; an active account proceeds to the password form; an unknown email is directed to the librarian. There is no public registration endpoint. Librarians can continue lending to both students and teachers before their personal account is activated. Existing borrower IDs, types, loans and copy barcodes are preserved by the account migration. Setup links are single-use and expire after 24 hours. The email is filled from the validated link and cannot be changed on that page. My account displays the reader's profile and paginated loan history, including extended due dates. Personal details and loan actions remain librarian-only; internal lending notes are excluded from reader responses.
+
+Configure these variables in the gateway `.env`, or the root `.env` for Compose:
+
+- `READER_PUBLIC_URL`: the public catalog base URL that borrowers can open, such as `http://localhost:5173` for native development or `http://localhost:8080` for Compose. Set the actual HTTPS URL for deployment; it is used to build email links and validate browser origins.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`: your mail provider host, port and authorized sender address.
+- `SMTP_USERNAME`, `SMTP_PASSWORD`: your provider credentials, if authentication is required.
+- `SMTP_TLS_MODE`: `starttls` (default, typically port 587), `tls` (implicit TLS, typically 465), or `none` for an explicitly configured local development mail server. Certificate verification stays enabled.
+- `READER_COOKIE_SECURE=true` when deploying behind HTTPS. HTTPS in `READER_PUBLIC_URL` also enables secure cookies automatically. Native HTTP development uses `false`.
+
+The setup token is carried in the URL fragment and removed from browser history when the page opens. Passwords use bcrypt; setup and session tokens are random and stored only as hashes. Sessions expire after 12 hours and are revoked on sign-out. Changing a borrower's email revokes existing passwords, invitations and sessions, then attempts a fresh invitation to the new address. Correcting other profile fields preserves access. New duplicate emails are rejected case-insensitively. Existing duplicate legacy records are preserved by the migration, but their email cannot be used to sign in until a librarian resolves the ambiguity.
+
+Apply migrations before upgrading the services. Missing SMTP configuration disables email delivery without stopping the catalog or existing active readers from signing in. For local testing, use a development SMTP inbox and `SMTP_TLS_MODE=none`; never substitute publicly readable storage for private reader messages.
 
 ## Upgrade an existing database
 
@@ -67,6 +85,16 @@ docker compose run --rm seed
 ```
 
 The seed contains ten Uzbek editions, eight authors, five publishers, seven categories, ten covers, and three featured titles. Users and loans start empty. Edition years and page counts come from the linked listings. Physical stock and placement are sample values. The manifest and covers are in `backend/api-gateway/cmd/libraryctl/catalog/`. The versioned insertion SQL at `catalog/migrations/000001_insert_uzbek_catalog.sql` runs through `libraryctl` in the same transaction as the bootstrap marker, after MinIO has received the covers.
+
+### Automated negative-operation checks
+
+Run the additional regression suite against a disposable test stack:
+
+```bash
+SMOKE_URL=http://127.0.0.1:18080 QA_ALLOW_WRITES=1 python3 deploy/negative_smoke.py
+```
+
+Set `STAFF_USERNAME` and `STAFF_PASSWORD` in the environment first. The suite creates temporary records, tests invalid input, unauthenticated access, cross-origin account requests, corrupt uploads, concurrent last-copy checkouts and invalid loan transitions, then removes its fixtures. Results are written to `qa-results/edge-results.json` (override with `QA_RESULTS_DIR`). Use a test SMTP inbox accepting `@example.test` or leave SMTP disabled. This suite also runs in CI.
 
 ### GitHub Actions
 

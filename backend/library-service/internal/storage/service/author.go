@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"database/sql"
+	"library/internal/pkg/funcs"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -24,6 +26,9 @@ func (s *AuthorService) CreateAuthor(ctx context.Context, req *pb.AuthorCreateRe
 	if req.GetBirthDate() == "" {
 		req.BirthDate = nil
 	}
+	if err := validateBirthDate(req.GetBirthDate()); err != nil {
+		return nil, err
+	}
 	return s.repo.CreateAuthor(ctx, req)
 }
 
@@ -38,6 +43,9 @@ func (s *AuthorService) UpdateAuthor(ctx context.Context, req *pb.AuthorUpdateRe
 	if req.Body.BirthDate != nil && *req.Body.BirthDate == "" {
 		req.Body.BirthDate = nil
 	}
+	if err := validateBirthDate(req.Body.GetBirthDate()); err != nil {
+		return nil, err
+	}
 	return s.repo.UpdateAuthor(ctx, req)
 }
 
@@ -51,4 +59,15 @@ func (s *AuthorService) GetAllAuthors(ctx context.Context, req *pb.AuthorsGetAll
 		req.Limit = 10
 	}
 	return s.repo.GetAllAuthors(ctx, req)
+}
+
+func validateBirthDate(value string) error {
+	if value == "" {
+		return nil
+	}
+	date, err := time.Parse(time.DateOnly, value)
+	if err != nil || date.After(funcs.LibraryToday()) {
+		return status.Error(codes.InvalidArgument, "birth date must be a valid date on or before today")
+	}
+	return nil
 }

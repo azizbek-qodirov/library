@@ -309,3 +309,13 @@ button, input, select, textarea { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .staff-shell *, .staff-auth * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* Long accepted catalog and borrower values must wrap inside cards and selectors. */
+.library-selected-option { min-width: 0; max-width: 100%; white-space: normal; }
+.library-option-label { min-width: 0; overflow-wrap: anywhere; }
+.library-selected-option .btn-close { flex-shrink: 0; }
+.book-relation-dialog .btn-close { flex-shrink: 0; min-width: 44px; min-height: 44px; padding: 0; background-size: 12px; }
+@media (max-width: 767.98px), (pointer: coarse) {
+  .staff-shell .btn-close { flex-shrink: 0; min-width: 44px; min-height: 44px; padding: 0; background-size: 12px; }
+  .library-record-table .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+}

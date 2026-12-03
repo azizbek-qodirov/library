@@ -1,3 +1,4 @@
+import { libraryToday } from '../../../shared/dates';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useI18n } from '../../../shared/i18n';
@@ -81,7 +82,7 @@ export default function CreateBookRelationDialog({ kind, initialName, onCreated,
                     {isAuthor && <>
                         <label className="form-label" htmlFor="book-relation-birth-date">{t('Birth Date')}</label>
                         <input id="book-relation-birth-date" type="date" className="form-control mb-3"
-                            value={birthDate} onChange={event => setBirthDate(event.target.value)} disabled={saving} />
+                            max={libraryToday()} value={birthDate} onChange={event => setBirthDate(event.target.value)} disabled={saving} />
                     </>}
                     <label className="form-label" htmlFor="book-relation-details">
                         {t(isAuthor ? 'Biography' : 'Description')}

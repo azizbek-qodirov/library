@@ -1,6 +1,7 @@
 import { useI18n } from '../../../shared/i18n';
 import { Icon } from '../../../shared/Icon';
 import { usePaginatedList } from './usePaginatedList';
+import type { Message } from '../../../shared/i18n';
 import { staffFetch } from './api';
 
 import { useEffect, useState, useRef } from 'react';
@@ -30,6 +31,22 @@ const UsersSection = ({ savedData, onDataChange }: {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; user: User | null }>({ isOpen: false, user: null });
   const [actionLoading, setActionLoading] = useState(false);
+  const [inviteUserId, setInviteUserId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: Message; warning: boolean } | null>(null);
+  const invitationNotice = (delivery: string) => {
+    if (delivery === 'sent') setNotice({ text: 'Password setup email sent.', warning: false });
+    else if (delivery === 'rate_limited') setNotice({ text: 'Please check your email or wait one minute before trying again.', warning: true });
+    else if (delivery === 'not_configured' || delivery === 'failed') setNotice({ text: 'User saved, but the invitation was not sent. Check email settings and use Resend invitation.', warning: true });
+  };
+  const resendInvitation = async (user: User) => {
+    setInviteUserId(user.id); setNotice(null);
+    try {
+      const response = await staffFetch(`${API_BASE_URL}/user/${user.id}/invite`, { method: 'POST' });
+      const result = await response.json();
+      invitationNotice(result.invitation_status || 'failed');
+    } catch { invitationNotice('failed'); }
+    finally { setInviteUserId(null); }
+  };
   const actionAbortController = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -86,12 +103,17 @@ const UsersSection = ({ savedData, onDataChange }: {
         throw new Error(errorText || t(editingUser ? "Failed to update user" : "Failed to create user"));
       }
 
+      const result: { invitation_status?: string } = await response.json();
+      setNotice(null);
+      if (result.invitation_status) invitationNotice(result.invitation_status);
       actionAbortController.current = null;
       setShowForm(false);
       setEditingUser(null);
       onDataChange(null);
       fetchUsers();
-      alert(t(editingUser ? "User updated successfully!" : "User created successfully!"));
+      if (!result.invitation_status || result.invitation_status === 'unchanged' || result.invitation_status === 'no_email') {
+        setNotice({ text: editingUser ? 'User updated successfully!' : 'User created successfully!', warning: false });
+      }
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
         // Operation was cancelled, do nothing
@@ -273,6 +295,8 @@ const UsersSection = ({ savedData, onDataChange }: {
         </button>
       </div>
 
+      {notice && <p role="status" className={`alert mt-3 ${notice.warning ? 'alert-warning' : 'alert-success'}`}>{t(notice.text)}</p>}
+
       {/* Filters Card */}
       <div className="card mb-4 shadow-sm">
         <div className="card-header bg-light">
@@ -291,13 +315,13 @@ const UsersSection = ({ savedData, onDataChange }: {
               />
             </div>
             <div className="col-md-4">
-              <label className="form-label small fw-semibold">{t("Role")}</label>
+              <label className="form-label small fw-semibold">{t("Borrower type")}</label>
               <select
                 className="form-select"
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
               >
-                <option value="">{t("All Roles")}</option>
+                <option value="">{t("All borrower types")}</option>
                 <option value="student">{t("Student")}</option>
                 <option value="teacher">{t("Teacher")}</option>
               </select>
@@ -371,7 +395,7 @@ const UsersSection = ({ savedData, onDataChange }: {
                     <th role="columnheader" scope="col" className="border-0 fw-semibold">{t("Group")}</th>
                     <th role="columnheader" scope="col" className="border-0 fw-semibold">{t("Email")}</th>
                     <th role="columnheader" scope="col" className="border-0 fw-semibold">{t("Phone")}</th>
-                    <th role="columnheader" scope="col" className="border-0 fw-semibold">{t("Role")}</th>
+                    <th role="columnheader" scope="col" className="border-0 fw-semibold">{t("Borrower type")}</th>
                     <th role="columnheader" scope="col" className="border-0 fw-semibold">{t("Created")}</th>
                     <th role="columnheader" scope="col" className="border-0 fw-semibold text-end">{t("Actions")}</th>
                   </tr>
@@ -381,6 +405,9 @@ const UsersSection = ({ savedData, onDataChange }: {
                     <tr role="row" key={user.id} style={{ borderLeft: index % 2 === 0 ? '3px solid transparent' : '3px solid #f8f9fa' }}>
                       <td role="cell" data-label={t("Name")} className="py-3">
                         <div className="fw-medium">{user.full_name}</div>
+                        <span className={`badge mt-1 ${user.account_status === 'active' ? 'text-bg-success' : 'bg-light text-dark'}`}>
+                          {t(user.account_status === 'active' ? 'Account active' : user.email ? 'Password not set' : 'No account email')}
+                        </span>
                       </td>
                       <td role="cell" data-label={t("Group")} className="py-3">
                         <span className="badge bg-light text-dark">
@@ -389,7 +416,7 @@ const UsersSection = ({ savedData, onDataChange }: {
                       </td>
                       <td role="cell" data-label={t("Email")} className="py-3 text-muted">{user.email || '-'}</td>
                       <td role="cell" data-label={t("Phone")} className="py-3 text-muted">{user.phone || '-'}</td>
-                      <td role="cell" data-label={t("Role")} className="py-3">
+                      <td role="cell" data-label={t("Borrower type")} className="py-3">
                         <span className={`badge ${user.role === 'teacher' ? 'bg-primary' : 'bg-secondary'}`}>
                           {t(user.role === "teacher" ? "Teacher" : "Student")}
                         </span>
@@ -409,6 +436,8 @@ const UsersSection = ({ savedData, onDataChange }: {
                           >
                             {t("Edit")}
                           </button>
+                          {user.email && user.account_status !== 'active' && <button className="btn btn-outline-primary" disabled={inviteUserId !== null}
+                            onClick={() => resendInvitation(user)}>{t(inviteUserId === user.id ? 'Sending…' : 'Resend invitation')}</button>}
                           <button
                             className="btn btn-outline-danger"
                             onClick={() => setDeleteModal({ isOpen: true, user })}

@@ -101,6 +101,14 @@ services:
       LIBRARY_GRPC_ADDRESS: library-service:50050
       STAFF_USERNAME: ${STAFF_USERNAME:?Set STAFF_USERNAME}
       STAFF_PASSWORD: ${STAFF_PASSWORD:?Set STAFF_PASSWORD}
+      READER_PUBLIC_URL: ${READER_PUBLIC_URL:-http://localhost:8080}
+      READER_COOKIE_SECURE: ${READER_COOKIE_SECURE:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_TLS_MODE: ${SMTP_TLS_MODE:-starttls}
     depends_on:
       library-service:
         condition: service_started

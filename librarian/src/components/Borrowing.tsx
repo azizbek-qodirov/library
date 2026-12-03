@@ -1,3 +1,4 @@
+import { libraryToday } from '../../../shared/dates';
 import type { Message } from '../../../shared/i18n';
 import { useI18n } from '../../../shared/i18n';
 import { usePaginatedList } from './usePaginatedList';
@@ -141,6 +142,13 @@ const BorrowingsSection = ({ savedData, onDataChange }: Props) => {
     if (!formData.book_id || !formData.user_id || !formData.from_date || !formData.due_date) {
       alert(t("Book, User, From Date, and Due Date are required"));
       return;
+    }
+
+    if (formData.from_date > libraryToday()) { alert(t('Checkout date cannot be in the future.')); return; }
+    if (formData.due_date < formData.from_date) { alert(t('Due date must be on or after the checkout date.')); return; }
+    if (formData.extension_date && formData.extension_date < formData.due_date) { alert(t('Extension date must be on or after the due date.')); return; }
+    if (formData.status === 'returned' && formData.returned_at && (formData.returned_at < formData.from_date || formData.returned_at > libraryToday())) {
+      alert(t('Return date must be between the checkout date and today.')); return;
     }
 
     setActionLoading(true);
@@ -324,6 +332,7 @@ const BorrowingsSection = ({ savedData, onDataChange }: Props) => {
                 <input
                   type="date"
                   className="form-control"
+                  max={libraryToday()}
                   value={formData.from_date}
                   onChange={(e) => setFormData(prev => ({ ...prev, from_date: e.target.value }))}
                 />
@@ -333,6 +342,7 @@ const BorrowingsSection = ({ savedData, onDataChange }: Props) => {
                 <input
                   type="date"
                   className="form-control"
+                  min={formData.from_date || undefined}
                   value={formData.due_date}
                   onChange={(e) => setFormData(prev => ({ ...prev, due_date: e.target.value }))}
                 />
@@ -359,6 +369,7 @@ const BorrowingsSection = ({ savedData, onDataChange }: Props) => {
                     <input
                       type="date"
                       className="form-control"
+                      min={formData.due_date || undefined}
                       value={formData.extension_date}
                       onChange={(e) => setFormData(prev => ({ ...prev, extension_date: e.target.value }))}
                     />
@@ -370,6 +381,8 @@ const BorrowingsSection = ({ savedData, onDataChange }: Props) => {
                   <input
                     type="date"
                     className="form-control"
+                    min={formData.from_date || undefined}
+                    max={libraryToday()}
                     value={formData.returned_at}
                     onChange={(e) => setFormData(prev => ({ ...prev, returned_at: e.target.value }))}
                   />
@@ -488,8 +501,8 @@ const BorrowingsSection = ({ savedData, onDataChange }: Props) => {
                         <div>{borrowing.user.full_name}</div>
                         <small className="text-muted">{t(borrowing.user.role === "teacher" ? "Teacher" : "Student")}</small>
                       </td>
-                      <td role="cell" data-label={t("From date")}>{new Date(borrowing.from_date).toLocaleDateString(locale)}</td>
-                      <td role="cell" data-label={t("Due date")}>{new Date(borrowing.due_date).toLocaleDateString(locale)}</td>
+                      <td role="cell" data-label={t("From date")}>{new Date(borrowing.from_date).toLocaleDateString(locale, { timeZone: 'UTC' })}</td>
+                      <td role="cell" data-label={t("Due date")}>{new Date(borrowing.extension_date || borrowing.due_date).toLocaleDateString(locale, { timeZone: 'UTC' })}</td>
                       <td role="cell" data-label={t("Status")}>
                         <span className={`badge ${getStatusBadgeClass(borrowing.status)}`}>
                           {t(loanStatus[borrowing.status as keyof typeof loanStatus] ?? "Unknown")}

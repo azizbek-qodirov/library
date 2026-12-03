@@ -125,7 +125,7 @@ func (r *BorrowingRepo) Update(ctx context.Context, req *pb.BorrowingUpdateReq) 
 		SET from_date = $1, due_date = $2, extension_date = NULLIF($3, '')::date,
 		    status = $4::borrowing_status_type, notes = $6, updated_at = now(),
 		    returned_at = CASE WHEN $4::borrowing_status_type = 'returned'
-		        THEN coalesce(NULLIF($5, '')::date, CASE WHEN returned_at IS NOT NULL THEN greatest($1::date, returned_at) END, greatest($1::date, current_date)) ELSE NULL END
+		        THEN coalesce(NULLIF($5, '')::date, CASE WHEN returned_at IS NOT NULL THEN greatest($1::date, returned_at) END, greatest($1::date, (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Tashkent')::date)) ELSE NULL END
 		WHERE id = $7`, body.FromDate, body.DueDate, body.GetExtensionDate(),
 		body.Status, body.GetReturnedAt(), body.Notes, req.Id)
 	if err != nil {
@@ -173,7 +173,7 @@ func (r *BorrowingRepo) SetStatus(ctx context.Context, id, next string) (*pb.Voi
 	_, err = tx.ExecContext(ctx, `
 		UPDATE borrowings SET status = $1::borrowing_status_type, updated_at = now(),
 		    returned_at = CASE WHEN $1::borrowing_status_type = 'returned'
-		        THEN greatest(from_date, current_date) ELSE NULL END
+		        THEN greatest(from_date, (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Tashkent')::date) ELSE NULL END
 		WHERE id = $2`, next, id)
 	if err != nil {
 		return nil, err
@@ -238,7 +238,7 @@ func (r *BorrowingRepo) GetAll(ctx context.Context, req *pb.BorrowingsGetAllReq)
 		query.add(" AND l.from_date >= $%d", req.FromDate)
 	}
 	if req.DueDate != "" {
-		query.add(" AND l.due_date <= $%d", req.DueDate)
+		query.add(" AND coalesce(l.extension_date, l.due_date) <= $%d", req.DueDate)
 	}
 	if req.Status != "" {
 		query.add(" AND l.status = $%d", req.Status)
