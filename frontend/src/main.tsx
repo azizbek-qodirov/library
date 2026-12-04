@@ -1,3 +1,4 @@
+import Notifications from '../../shared/Notifications';
 import { initializeLanguage } from '../../shared/i18n';
 import 'bootstrap/dist/css/bootstrap.css'
 import { StrictMode } from 'react'
@@ -8,6 +9,7 @@ initializeLanguage('uz');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <Notifications />
     <App />
   </StrictMode>,
 )

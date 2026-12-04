@@ -1,3 +1,4 @@
+import { useNotice } from '../../../shared/notifications';
 import { useI18n } from '../../../shared/i18n';
 import { Icon } from '../../../shared/Icon';
 import { API_BASE_URL } from '../api';
@@ -36,6 +37,7 @@ function BookList({ category, filters, onBookClick }: Props) {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalBooks, setTotalBooks] = useState(0);
   const [error, setError] = useState(false);
+  useNotice(error && 'Failed to load books');
   
   const booksPerPage = 20;
   const totalPages = Math.ceil(totalBooks / booksPerPage);

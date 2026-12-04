@@ -1,3 +1,4 @@
+import { useNotice } from '../../../shared/notifications';
 import type { Message } from '../../../shared/i18n';
 import { useI18n } from '../../../shared/i18n';
 import { Icon } from '../../../shared/Icon';
@@ -22,6 +23,7 @@ function Main() {
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Message | null>(null);
+  useNotice(error);
 
   useEffect(() => {
     const abortController = new AbortController();

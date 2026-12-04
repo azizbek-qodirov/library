@@ -1,9 +1,9 @@
+import { notify, useFeedbackState } from '../../../shared/notifications';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import type { User } from '../../../shared/library-api';
 import { useI18n } from '../../../shared/i18n';
-import type { Message } from '../../../shared/i18n';
 import { Icon } from '../../../shared/Icon';
 import { ReaderError, readerRequest, useReader } from '../reader-session';
 import '../styles/reader.css';
@@ -12,7 +12,7 @@ export default function ReaderLogin() {
   const { t } = useI18n(); const { user, setUser } = useReader(); const navigate = useNavigate();
   const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
   const [step, setStep] = useState<'email' | 'password' | 'sent'>('email');
-  const [busy, setBusy] = useState(false); const [error, setError] = useState<Message | null>(null);
+  const [busy, setBusy] = useState(false); const [error, setError] = useFeedbackState();
   if (user) return <Navigate to="/account" replace />;
   async function submit(event: FormEvent) {
     event.preventDefault(); if (busy) return; setBusy(true); setError(null);
@@ -20,9 +20,10 @@ export default function ReaderLogin() {
       if (step === 'email') {
         const result = await readerRequest<{ status: string }>('/access', { email });
         setStep(result.status === 'password_required' ? 'password' : 'sent');
+        if(result.status !== 'password_required') notify.success('We sent a password setup link to your registered email. It expires in 24 hours.');
       } else {
         const result = await readerRequest<{ user: User }>('/login', { email, password });
-        setUser(result.user); setPassword(''); navigate('/account', { replace: true });
+        notify.success('Signed in successfully.');setUser(result.user); setPassword(''); navigate('/account', { replace: true });
       }
     } catch (err) {
       const code = err instanceof ReaderError ? err.code : '';

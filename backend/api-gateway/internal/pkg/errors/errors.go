@@ -11,6 +11,7 @@ import (
 
 // ErrorResponse represents a standardized error response
 type ErrorResponse struct {
+	Code    string `json:"code,omitempty"`
 	Error   string `json:"error"`
 	Details string `json:"details,omitempty"`
 }
@@ -69,7 +70,12 @@ func HandleGRPCError(c *gin.Context, err error, operation string) {
 		errorMessage = "Internal server error"
 	}
 
+	code := ""
+	if st.Message() == "borrower already has an outstanding book" {
+		code = "borrower_limit_reached"
+	}
 	c.JSON(httpStatus, ErrorResponse{
+		Code:    code,
 		Error:   errorMessage,
 		Details: grpcDetails(httpStatus, st.Message()),
 	})

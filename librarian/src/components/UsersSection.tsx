@@ -1,7 +1,8 @@
+import { notify } from '../../../shared/notifications';
+import { responseError } from '../../../shared/api-errors';
 import { useI18n } from '../../../shared/i18n';
 import { Icon } from '../../../shared/Icon';
 import { usePaginatedList } from './usePaginatedList';
-import type { Message } from '../../../shared/i18n';
 import { staffFetch } from './api';
 
 import { useEffect, useState, useRef } from 'react';
@@ -32,19 +33,20 @@ const UsersSection = ({ savedData, onDataChange }: {
   const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; user: User | null }>({ isOpen: false, user: null });
   const [actionLoading, setActionLoading] = useState(false);
   const [inviteUserId, setInviteUserId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ text: Message; warning: boolean } | null>(null);
   const invitationNotice = (delivery: string) => {
-    if (delivery === 'sent') setNotice({ text: 'Password setup email sent.', warning: false });
-    else if (delivery === 'rate_limited') setNotice({ text: 'Please check your email or wait one minute before trying again.', warning: true });
-    else if (delivery === 'not_configured' || delivery === 'failed') setNotice({ text: 'User saved, but the invitation was not sent. Check email settings and use Resend invitation.', warning: true });
+    if (delivery === 'sent') notify.success('Password setup email sent.');
+    else if (delivery === 'rate_limited') notify.warning('Please check your email or wait one minute before trying again.');
+    else if (delivery === 'not_configured' || delivery === 'failed') notify.warning('User saved, but the invitation was not sent. Check email settings and use Resend invitation.');
   };
   const resendInvitation = async (user: User) => {
-    setInviteUserId(user.id); setNotice(null);
+    setInviteUserId(user.id);
     try {
       const response = await staffFetch(`${API_BASE_URL}/user/${user.id}/invite`, { method: 'POST' });
-      const result = await response.json();
-      invitationNotice(result.invitation_status || 'failed');
-    } catch { invitationNotice('failed'); }
+      const result = await response.clone().json();
+      if (!response.ok && !result.invitation_status) throw await responseError(response);
+      if (result.invitation_status === 'sent' || result.invitation_status === 'rate_limited') invitationNotice(result.invitation_status);
+      else notify.warning('Could not send the invitation. Check email settings and try again.');
+    } catch (error) { notify.failure(error, 'Could not send the invitation. Check email settings and try again.'); }
     finally { setInviteUserId(null); }
   };
   const actionAbortController = useRef<AbortController | null>(null);
@@ -98,13 +100,10 @@ const UsersSection = ({ savedData, onDataChange }: {
         signal
       });
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || t(editingUser ? "Failed to update user" : "Failed to create user"));
-      }
+      if (!response.ok) throw await responseError(response);
 
       const result: { invitation_status?: string } = await response.json();
-      setNotice(null);
+
       if (result.invitation_status) invitationNotice(result.invitation_status);
       actionAbortController.current = null;
       setShowForm(false);
@@ -112,7 +111,7 @@ const UsersSection = ({ savedData, onDataChange }: {
       onDataChange(null);
       fetchUsers();
       if (!result.invitation_status || result.invitation_status === 'unchanged' || result.invitation_status === 'no_email') {
-        setNotice({ text: editingUser ? 'User updated successfully!' : 'User created successfully!', warning: false });
+        notify.success(editingUser ? 'User updated successfully!' : 'User created successfully!');
       }
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
@@ -120,7 +119,7 @@ const UsersSection = ({ savedData, onDataChange }: {
         return;
       }
       console.error('Error saving user:', error);
-      alert(t(editingUser ? "Failed to update user" : "Failed to create user") + ". " + (error instanceof Error ? error.message : t("Please try again.")));
+      notify.failure(error, editingUser ? "Failed to update user" : "Failed to create user");
     } finally {
       setActionLoading(false);
     }
@@ -140,22 +139,19 @@ const UsersSection = ({ savedData, onDataChange }: {
         signal
       });
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || t("Failed to delete user"));
-      }
+      if (!response.ok) throw await responseError(response);
 
       actionAbortController.current = null;
       setDeleteModal({ isOpen: false, user: null });
       fetchUsers();
-      alert(t("User deleted successfully!"));
+      notify.success("User deleted successfully!");
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
         // Operation was cancelled, do nothing
         return;
       }
       console.error('Error deleting user:', error);
-      alert(t("Failed to delete user") + " " + (error instanceof Error ? error.message : t("Please try again.")));
+      notify.failure(error, "Failed to delete user");
     } finally {
       setActionLoading(false);
     }
@@ -295,7 +291,6 @@ const UsersSection = ({ savedData, onDataChange }: {
         </button>
       </div>
 
-      {notice && <p role="status" className={`alert mt-3 ${notice.warning ? 'alert-warning' : 'alert-success'}`}>{t(notice.text)}</p>}
 
       {/* Filters Card */}
       <div className="card mb-4 shadow-sm">

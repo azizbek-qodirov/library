@@ -1,3 +1,4 @@
+import { useNotice, notify } from '../../../shared/notifications';
 import { libraryToday } from '../../../shared/dates';
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
@@ -10,6 +11,7 @@ export default function ReaderAccount() {
   const { t, locale } = useI18n(); const { user, setUser, loading } = useReader();
   const [loans, setLoans] = useState<Borrowing[]>([]); const [page, setPage] = useState(1); const [total, setTotal] = useState(0);
   const [busy, setBusy] = useState(true); const [error, setError] = useState(false); const [signingOut, setSigningOut] = useState(false);
+  useNotice(error && 'Account service is unavailable. Please try again.');
   useEffect(() => {
     if (!user) return;
     const controller = new AbortController(); setBusy(true); setError(false);
@@ -23,7 +25,7 @@ export default function ReaderAccount() {
   if (!user) return <Navigate to="/login" replace />;
   async function logout() {
     setSigningOut(true); setError(false);
-    try { await readerRequest('/logout', {}); setUser(null); } catch { setError(true); } finally { setSigningOut(false); }
+    try { await readerRequest('/logout', {}); setUser(null);notify.info('Signed out successfully.'); } catch { setError(true); } finally { setSigningOut(false); }
   }
   return <section className="reader-page reader-account container">
     <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"><div><p className="reader-eyebrow">{t('My account')}</p><h1>{user.full_name}</h1></div>
@@ -35,7 +37,7 @@ export default function ReaderAccount() {
       </dl>
     </div></div>
     <div className="card"><div className="card-body"><h2 className="h4">{t('My borrowed books')}</h2>
-      <p className="text-muted">{t('Your current loans and borrowing history.')}</p>
+      <p className="text-muted">{t('Your current loans and borrowing history.')}</p><p className="text-muted small">{t('Each borrower may have only one outstanding book. Return it before borrowing another.')}</p>
       {error && <p className="alert alert-danger" role="alert">{t('Account service is unavailable. Please try again.')}</p>}
       {busy ? <p role="status">{t('Loading…')}</p> : !loans.length ? <p>{t('You have not borrowed any books yet.')}</p> : <div className="reader-loans">
         {loans.map(loan => {

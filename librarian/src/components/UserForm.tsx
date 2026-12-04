@@ -1,4 +1,5 @@
 import { useI18n } from '../../../shared/i18n';
+import { useNotice } from '../../../shared/notifications';
 
 import React, { useState } from 'react';
 import type { User, UserFormData } from './types';
@@ -18,6 +19,8 @@ const UserForm = ({ user, onSave, onCancel, isLoading }: {
     phone: user?.phone || '',
     role: user?.role || 'student'
   });
+  useNotice(Boolean(user && (user.email ?? '').trim().toLowerCase() !== formData.email.trim().toLowerCase())
+    && 'Changing the email signs the reader out and requires password setup again.', 'warning');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

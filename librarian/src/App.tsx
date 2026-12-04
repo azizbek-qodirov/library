@@ -1,4 +1,4 @@
-import type { Message } from '../../shared/i18n';
+import { notify, useFeedbackState } from '../../shared/notifications';
 import { useI18n } from '../../shared/i18n';
 import { LanguageSelect } from '../../shared/LanguageSelect';
 import { Icon } from '../../shared/Icon';
@@ -17,7 +17,7 @@ function App() {
   }, [t]);
   const [signedIn, setSignedIn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<Message | null>(null);
+  const [error, setError] = useFeedbackState();
 
   async function handleSignIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,7 +26,7 @@ function App() {
     setError(null);
     try {
       await signIn(String(form.get('username')), String(form.get('password')));
-      setSignedIn(true);
+      notify.success('Signed in successfully.');setSignedIn(true);
     } catch (err) {
       setError(err instanceof StaffSignInError ? err.key : "Could not sign in.");
     } finally {
@@ -35,7 +35,7 @@ function App() {
   }
 
   if (signedIn) {
-    return <LibrarianDashboard onSignOut={() => { signOut(); setSignedIn(false); }} />;
+    return <LibrarianDashboard onSignOut={() => { signOut();notify.info('Signed out successfully.'); setSignedIn(false); }} />;
   }
 
   return (

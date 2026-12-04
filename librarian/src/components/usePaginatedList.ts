@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { SetStateAction } from 'react';
 import { readAPI } from './api';
+import { notify } from '../../../shared/notifications';
 
 export function usePaginatedList<T>(
   path: string, listField: string, totalField: string, search: string,
@@ -59,6 +60,7 @@ export function usePaginatedList<T>(
         if (!signal.aborted) {
           console.error('Failed to load records:', err);
           setError(true);
+          notify.failure(err, 'Could not load records.');
         }
       } finally {
         if (!signal.aborted) setLoading(false);

@@ -88,6 +88,30 @@ The seed contains ten Uzbek editions, eight authors, five publishers, seven cate
 
 ### Automated negative-operation checks
 
+Both students and teachers may have **one outstanding book in total**. A borrowed
+or lost book occupies that allowance until it is returned/resolved. Concurrent
+checkout requests are serialized per borrower in PostgreSQL; a rejected request
+does not consume stock. Retrying the same successful checkout remains idempotent.
+Existing loan history is retained.
+
+Both interfaces show success, information, warning and error notifications at the
+top right in Uzbek, English or Russian. Notifications translate immediately when
+the language changes, dismiss after 5 seconds (success/information) or 8 seconds
+(warning/error), and pause while hovered or keyboard-focused. Forms keep useful
+inline guidance. Server details are mapped to translated messages rather than
+displaying raw responses. Destructive loan actions still require confirmation.
+
+To check these browser flows without changing database records, install
+Playwright and run `npm ci --prefix frontend`, then:
+
+```bash
+SMOKE_URL=http://127.0.0.1:8080 node deploy/notifications_smoke.cjs
+```
+
+Set `CHROMIUM_EXECUTABLE_PATH` if using a system Chromium installation. The suite
+uses mocked API responses and covers all three languages, phone layouts, timer
+pausing, inline dialogs, confirmations and the one-book-limit message.
+
 Run the additional regression suite against a disposable test stack:
 
 ```bash

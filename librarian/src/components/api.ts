@@ -1,5 +1,6 @@
 import type { Message } from '../../../shared/i18n';
 import { API_BASE_URL } from './types';
+import { responseError } from '../../../shared/api-errors';
 
 let authorization: string | undefined;
 
@@ -36,8 +37,7 @@ export function staffFetch(url: string, options?: RequestInit) {
 export async function readAPI<T = void>(path: string, options?: RequestInit): Promise<T> {
   const response = await staffFetch(`${API_BASE_URL}${path}`, options);
   if (!response.ok) {
-    const body: { error?: string; details?: string } | null = await response.json().catch(() => null);
-    throw new Error(body?.details || body?.error || `Request failed (${response.status})`);
+    throw await responseError(response);
   }
   return (response.status === 204 ? undefined : await response.json()) as T;
 }

@@ -32,6 +32,14 @@ func (r *BorrowingRepo) Create(ctx context.Context, req *pb.BorrowingCreateReq) 
 	}
 	defer tx.Rollback()
 
+	// Serialize checkouts for this borrower across all service instances. NO KEY
+	// UPDATE remains compatible with the FK key-share lock taken by the INSERT.
+	// Existing historical duplicate loans remain intact; new duplicates are refused.
+	var borrowerID string
+	if err = tx.QueryRowContext(ctx, "SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE", req.UserId).Scan(&borrowerID); err != nil {
+		return nil, err
+	}
+
 	var id string
 	err = tx.QueryRowContext(ctx, `
 		INSERT INTO borrowings (book_id, user_id, from_date, due_date, notes, request_id, checkout_payload)
@@ -55,6 +63,17 @@ func (r *BorrowingRepo) Create(ctx context.Context, req *pb.BorrowingCreateReq) 
 	}
 	if err != nil {
 		return nil, err
+	}
+
+	var outstanding bool
+	if err = tx.QueryRowContext(ctx, `SELECT EXISTS (
+		SELECT 1 FROM borrowings WHERE user_id=$1
+		AND status IN ('borrowed', 'lost') AND id<>$2
+	)`, req.UserId, id).Scan(&outstanding); err != nil {
+		return nil, err
+	}
+	if outstanding {
+		return nil, status.Error(codes.AlreadyExists, "borrower already has an outstanding book")
 	}
 
 	result, err := tx.ExecContext(ctx, `

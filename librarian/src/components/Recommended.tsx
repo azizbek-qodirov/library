@@ -1,3 +1,5 @@
+import { notify } from '../../../shared/notifications';
+import { responseError } from '../../../shared/api-errors';
 import { useI18n } from '../../../shared/i18n';
 import { Icon } from '../../../shared/Icon';
 import { usePaginatedList } from './usePaginatedList';
@@ -64,7 +66,7 @@ const RecommendedSection = ({ savedData, onDataChange }: Props) => {
 
   const handleSave = async () => {
     if (!selectedBookId) {
-      alert(t("Please select a book"));
+      notify.error("Please select a book");
       return;
     }
 
@@ -82,11 +84,11 @@ const RecommendedSection = ({ savedData, onDataChange }: Props) => {
       actionAbortController.current = null;
       handleCancelForm();
       fetchRecommended();
-      alert(t("Book added to recommended successfully!"));
+      notify.success("Book added to recommended successfully!");
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
       console.error('Error adding recommended:', error);
-      alert(t("Failed to add recommended book.") + " " + (error instanceof Error ? error.message : t("Please try again.")));
+      notify.failure(error, "Failed to add recommended book.");
     } finally {
       setActionLoading(false);
     }
@@ -104,15 +106,15 @@ const RecommendedSection = ({ savedData, onDataChange }: Props) => {
         signal
       });
 
-      if (!response.ok) throw new Error(t("Failed to remove recommended book"));
+      if (!response.ok) throw await responseError(response);
 
       actionAbortController.current = null;
       setDeleteModal({ isOpen: false, recommended: null });
       fetchRecommended();
-      alert(t("Recommended book removed successfully!"));
+      notify.success("Recommended book removed successfully!");
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
-      alert(t("Failed to remove recommended book. Please try again."));
+      notify.failure(error, "Failed to remove recommended book. Please try again.");
     } finally {
       setActionLoading(false);
     }

@@ -1,3 +1,6 @@
+import { notify, useNotice } from '../../../shared/notifications';
+import ConfirmDialog from '../../../shared/ConfirmDialog';
+import { responseError } from '../../../shared/api-errors';
 import { libraryToday } from '../../../shared/dates';
 import type { Message } from '../../../shared/i18n';
 import { useI18n } from '../../../shared/i18n';
@@ -62,6 +65,8 @@ const BorrowingsSection = ({ savedData, onDataChange }: Props) => {
   const [editingBorrowing, setEditingBorrowing] = useState<Borrowing | null>(null);
   const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; borrowing: Borrowing | null }>({ isOpen: false, borrowing: null });
   const [actionLoading, setActionLoading] = useState(false);
+  const [statusConfirmation, setStatusConfirmation] = useState<{ loan: Borrowing; action: 'return' | 'lost' } | null>(null);
+  useNotice(scanError);
   const hasLoadedRef = useRef(false);
   const checkoutRequest = useRef<{ details: string; id: string } | null>(null);
   const actionAbortController = useRef<AbortController | null>(null);
@@ -130,6 +135,7 @@ const BorrowingsSection = ({ savedData, onDataChange }: Props) => {
         setScanError("This copy is unavailable for checkout.");
       } else {
         setFormData(prev => ({ ...prev, book_id: result.book.id }));
+        notify.info('Copy found: {barcode}', { barcode: result.copy.barcode });
       }
     } catch {
       setScanError("Could not look up the barcode.");
@@ -140,15 +146,15 @@ const BorrowingsSection = ({ savedData, onDataChange }: Props) => {
 
   const handleSave = async () => {
     if (!formData.book_id || !formData.user_id || !formData.from_date || !formData.due_date) {
-      alert(t("Book, User, From Date, and Due Date are required"));
+      notify.error("Book, User, From Date, and Due Date are required");
       return;
     }
 
-    if (formData.from_date > libraryToday()) { alert(t('Checkout date cannot be in the future.')); return; }
-    if (formData.due_date < formData.from_date) { alert(t('Due date must be on or after the checkout date.')); return; }
-    if (formData.extension_date && formData.extension_date < formData.due_date) { alert(t('Extension date must be on or after the due date.')); return; }
+    if (formData.from_date > libraryToday()) { notify.error('Checkout date cannot be in the future.'); return; }
+    if (formData.due_date < formData.from_date) { notify.error('Due date must be on or after the checkout date.'); return; }
+    if (formData.extension_date && formData.extension_date < formData.due_date) { notify.error('Extension date must be on or after the due date.'); return; }
     if (formData.status === 'returned' && formData.returned_at && (formData.returned_at < formData.from_date || formData.returned_at > libraryToday())) {
-      alert(t('Return date must be between the checkout date and today.')); return;
+      notify.error('Return date must be between the checkout date and today.'); return;
     }
 
     setActionLoading(true);
@@ -184,24 +190,24 @@ const BorrowingsSection = ({ savedData, onDataChange }: Props) => {
       actionAbortController.current = null;
       handleCancelForm();
       fetchBorrowings();
-      alert(t(editingBorrowing ? "Borrowing updated successfully!" : "Borrowing created successfully!"));
+      notify.success(editingBorrowing ? "Borrowing updated successfully!" : "Borrowing created successfully!");
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
-      alert(error instanceof Error ? error.message : t("Failed to save borrowing."));
+      notify.failure(error, "Failed to save borrowing.");
     } finally {
       setActionLoading(false);
     }
   };
 
   const updateLoanStatus = async (loan: Borrowing, action: 'return' | 'lost') => {
-    const instruction = action === 'return' ? t("Return this copy?") : t("Mark this copy as lost?");
-    if (!window.confirm(instruction)) return;
     setActionLoading(true);
     try {
       await readAPI(`/borrowing/${loan.id}/${action}`, { method: 'POST' });
       fetchBorrowings();
+      setStatusConfirmation(null);
+      notify.success(action === 'return' ? 'Book returned successfully.' : 'Book marked as lost.');
     } catch (err) {
-      alert(err instanceof Error ? err.message : t("Could not update loan status."));
+      notify.failure(err, "Could not update loan status.");
     } finally {
       setActionLoading(false);
     }
@@ -219,15 +225,15 @@ const BorrowingsSection = ({ savedData, onDataChange }: Props) => {
         signal
       });
 
-      if (!response.ok) throw new Error(t("Failed to delete borrowing"));
+      if (!response.ok) throw await responseError(response);
 
       actionAbortController.current = null;
       setDeleteModal({ isOpen: false, borrowing: null });
       fetchBorrowings();
-      alert(t("Borrowing deleted successfully!"));
+      notify.success("Borrowing deleted successfully!");
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
-      alert(t("Failed to delete borrowing. Please try again."));
+      notify.failure(error, "Failed to delete borrowing. Please try again.");
     } finally {
       setActionLoading(false);
     }
@@ -276,6 +282,7 @@ const BorrowingsSection = ({ savedData, onDataChange }: Props) => {
             <h5 className="mb-0">{editingBorrowing ? t("Edit Borrowing") : t("New Borrowing")}</h5>
           </div>
           <div className="card-body">
+            {!editingBorrowing && <p className="text-muted">{t('Each borrower may have only one outstanding book. Return it before borrowing another.')}</p>}
             {!editingBorrowing && (
               <>
                 <form className="mb-3" onSubmit={scanCopy}>
@@ -530,12 +537,12 @@ const BorrowingsSection = ({ savedData, onDataChange }: Props) => {
                             {t("Edit")}
                           </button>
                           {borrowing.status !== 'returned' && (
-                            <button className="btn btn-outline-success" disabled={actionLoading} onClick={() => void updateLoanStatus(borrowing, 'return')}>
+                            <button className="btn btn-outline-success" disabled={actionLoading} onClick={() => setStatusConfirmation({ loan: borrowing, action: 'return' })}>
                               {t("Return")}
                             </button>
                           )}
                           {borrowing.status === 'borrowed' && (
-                            <button className="btn btn-outline-warning" disabled={actionLoading} onClick={() => void updateLoanStatus(borrowing, 'lost')}>
+                            <button className="btn btn-outline-warning" disabled={actionLoading} onClick={() => setStatusConfirmation({ loan: borrowing, action: 'lost' })}>
                               {t("Mark lost")}
                             </button>
                           )}
@@ -564,6 +571,10 @@ const BorrowingsSection = ({ savedData, onDataChange }: Props) => {
             onClick={() => setCurrentPage(page => page + 1)}>{t("Next")}</button>
         </nav>
       )}
+
+      {statusConfirmation && <ConfirmDialog message={statusConfirmation.action === 'return' ? 'Return this copy?' : 'Mark this copy as lost?'}
+        busy={actionLoading} onCancel={() => setStatusConfirmation(null)}
+        onConfirm={() => void updateLoanStatus(statusConfirmation.loan, statusConfirmation.action)} />}
 
       {deleteModal.isOpen && (
         <div className="modal d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>

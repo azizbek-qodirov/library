@@ -1,8 +1,8 @@
+import { notify, useFeedbackState } from '../../../shared/notifications';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../../shared/i18n';
-import type { Message } from '../../../shared/i18n';
 import { Icon } from '../../../shared/Icon';
 import { ReaderError, readerRequest } from '../reader-session';
 import '../styles/reader.css';
@@ -12,7 +12,7 @@ export default function ReaderSetup() {
   const [token, setToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('token') || '');
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false); const [done, setDone] = useState(false);
-  const [error, setError] = useState<Message | null>(null);
+  const [error, setError] = useFeedbackState();
   useEffect(() => {
     if (done) return;
     // Keep the token in memory only; remove it from browser history and copied URLs.
@@ -24,13 +24,13 @@ export default function ReaderSetup() {
       .catch(err => { if (err.name !== 'AbortError') setError('This setup link is invalid or expired. Request a new link from the sign-in page.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [token, done]);
+  }, [token, done, setError]);
   async function submit(event: FormEvent) {
     event.preventDefault(); if (busy) return; setError(null);
     if (Array.from(password).length < 12 || new TextEncoder().encode(password).length > 72) { setError('Use at least 12 characters and no more than 72 bytes for your password.'); return; }
     if (password !== confirm) { setError('Passwords do not match.'); return; }
     setBusy(true);
-    try { await readerRequest('/setup/password', { token, password }); setDone(true); setPassword(''); setConfirm(''); setToken(''); }
+    try { await readerRequest('/setup/password', { token, password }); notify.success('Your password is set. You can now sign in.');setDone(true); setPassword(''); setConfirm(''); setToken(''); }
     catch (err) { setError(err instanceof ReaderError && err.code === 'unauthenticated' ? 'This setup link is invalid or expired. Request a new link from the sign-in page.' : 'Account service is unavailable. Please try again.'); }
     finally { setBusy(false); }
   }

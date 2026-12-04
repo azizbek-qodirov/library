@@ -1,3 +1,4 @@
+import { useNotice } from '../../../shared/notifications';
 import { useI18n } from '../../../shared/i18n';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -57,6 +58,7 @@ export default function CopyLabels({ book, onClose }: { book: Book; onClose: () 
         return () => controller.abort();
     }, [book.id]);
 
+    useNotice(error && 'Could not load copy labels.');
     const active = copies?.filter(copy => copy.status !== 'retired') ?? [];
     return (
         <section className="card mb-4" aria-label={t("Copy labels")}>

@@ -1,4 +1,5 @@
 import { useI18n } from '../../../shared/i18n';
+import { notify, useNotice } from '../../../shared/notifications';
 import { API_BASE_URL } from '../api';
 import { useEffect, useState } from "react";
 import type { Author, Category, Publisher } from "./types";
@@ -38,6 +39,8 @@ function AdvancedSearchPanel({ filters, selectedAuthors, onFiltersChange }: Prop
     const [publishersLoading, setPublishersLoading] = useState(false);
     const [authorsError, setAuthorsError] = useState(false);
     const [publishersError, setPublishersError] = useState(false);
+    useNotice(authorsError && 'Failed to load authors');
+    useNotice(publishersError && 'Failed to load publishers');
 
     // Fetch ALL categories for the dropdown
     useEffect(() => {
@@ -56,6 +59,7 @@ function AdvancedSearchPanel({ filters, selectedAuthors, onFiltersChange }: Prop
             } catch (err) {
                 if (err instanceof Error && err.name === 'AbortError') return;
                 console.error("Failed to fetch all categories:", err);
+                notify.error('Failed to load categories');
             }
         };
 

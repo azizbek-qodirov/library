@@ -1,3 +1,5 @@
+import { notify } from '../../../shared/notifications';
+import { responseError } from '../../../shared/api-errors';
 import { useI18n } from '../../../shared/i18n';
 import { Icon } from '../../../shared/Icon';
 import { usePaginatedList } from './usePaginatedList';
@@ -85,13 +87,13 @@ const BooksSection: React.FC<Props> = ({ savedData, onDataChange }) => {
         if (file) {
             // Validate file type
             if (!['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(file.type)) {
-                alert(t("Choose a JPEG, PNG, GIF, or WebP image."));
+                notify.error("Choose a JPEG, PNG, GIF, or WebP image.");
                 return;
             }
 
             // Validate file size (max 5MB)
             if (file.size > 5 * 1024 * 1024) {
-                alert(t("File size must be less than 5MB"));
+                notify.error("File size must be less than 5MB");
                 return;
             }
 
@@ -124,19 +126,19 @@ const BooksSection: React.FC<Props> = ({ savedData, onDataChange }) => {
     const handleSave = async () => {
         const year = Number(formData.publication_year);
         if (formData.publication_year && (!Number.isInteger(year) || year < 1 || year > 9999)) {
-            alert(t("Edition year must be between 1 and 9999."));
+            notify.error("Edition year must be between 1 and 9999.");
             return;
         }
         if (!formData.title.trim()) {
-            alert(t("Title is required"));
+            notify.error("Title is required");
             return;
         }
 
         if (!Number.isInteger(formData.page_count) || formData.page_count <= 0) {
-            alert(t('Page count must be a positive whole number.')); return;
+            notify.error('Page count must be a positive whole number.'); return;
         }
         if (!Number.isInteger(formData.total_copies) || formData.total_copies < 0 || formData.total_copies > 10000) {
-            alert(t('Total copies must be a whole number between 0 and 10000.')); return;
+            notify.error('Total copies must be a whole number between 0 and 10000.'); return;
         }
 
         // Create new AbortController for this operation
@@ -181,7 +183,7 @@ const BooksSection: React.FC<Props> = ({ savedData, onDataChange }) => {
             actionAbortController.current = null;
             handleCancelForm();
             fetchBooks();
-            alert(t(editingBook ? "Book updated successfully!" : "Book created successfully!"));
+            notify.success(editingBook ? "Book updated successfully!" : "Book created successfully!");
         } catch (error) {
             if (uploadedCoverID) {
                 // A timed-out save may have committed. The API refuses to delete attached covers.
@@ -196,7 +198,7 @@ const BooksSection: React.FC<Props> = ({ savedData, onDataChange }) => {
                 return;
             }
             console.error('Error saving book:', error);
-            alert(t("Failed to save book.") + " " + (error instanceof Error ? error.message : t("Please try again.")));
+            notify.failure(error, "Failed to save book.");
         } finally {
             setActionLoading(false);
         }
@@ -216,22 +218,19 @@ const BooksSection: React.FC<Props> = ({ savedData, onDataChange }) => {
                 signal
             });
 
-            if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(errorText || t("Failed to delete book"));
-            }
+            if (!response.ok) throw await responseError(response);
 
             actionAbortController.current = null;
             setDeleteModal({ isOpen: false, book: null });
             fetchBooks();
-            alert(t("Book deleted successfully!"));
+            notify.success("Book deleted successfully!");
         } catch (error) {
             if (error instanceof Error && error.name === 'AbortError') {
                 // Operation was cancelled, do nothing
                 return;
             }
             console.error('Error deleting book:', error);
-            alert(t("Failed to delete book") + " " + (error instanceof Error ? error.message : t("Please try again.")));
+            notify.failure(error, "Failed to delete book");
         } finally {
             setActionLoading(false);
         }

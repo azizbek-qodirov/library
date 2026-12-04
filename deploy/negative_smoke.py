@@ -63,6 +63,13 @@ def cleanup():
         if kind == 'borrowing':
             req('/borrowing/' + id + '/return', 'POST')
         req('/' + kind + '/' + id, 'DELETE')
+
+def remember_loans(book_id):
+    _, page = req('/borrowings?' + urlencode({'search': prefix, 'limit': 100}))
+    for entry in page.get('borrowings', []):
+        record = ('borrowing', entry['id'])
+        if entry['book']['id'] == book_id and record not in records:
+            records.append(record)
 try:
     for path, method in [('/users', 'GET'), ('/borrowings', 'GET'), ('/files', 'GET'), ('/user', 'POST'), ('/book', 'POST'), ('/author/' + str(uuid4()), 'PUT'), ('/book/' + str(uuid4()), 'DELETE'), ('/user/' + str(uuid4()) + '/invite', 'POST')]:
         code, out = req(path, method, {} if method in ['POST', 'PUT'] else None, False)
@@ -121,6 +128,12 @@ try:
     active = next((x for x in page['borrowings'] if x['book']['id'] == book))
     id = active['id']
     records.append(('borrowing', id))
+    other_book = created('book', dict(title=prefix + ' another title', page_count=100, total_copies=2))
+    code, out = req('/borrowing', 'POST', {**loan, 'book_id': other_book})
+    check('one active book across different titles', code, [409])
+    check('borrower limit has a stable translatable error code', 200 if isinstance(out, dict) and out.get('code') == 'borrower_limit_reached' else 500, [200])
+    if code == 201:
+        remember_loans(other_book)
     for kind, identifier in [('user', u), ('book', book)]:
         code, out = req('/' + kind + '/' + identifier, 'DELETE')
         check('cannot delete ' + kind + ' with loan history', code, [409])
@@ -134,6 +147,10 @@ try:
     else:
         code, _ = req('/borrowing/' + id + '/lost', 'POST')
         check('mark lost', code, [204])
+        code, _ = req('/borrowing', 'POST', {**loan, 'book_id': other_book})
+        check('lost book occupies borrower allowance', code, [409])
+        if code == 201:
+            remember_loans(other_book)
         code, _ = req('/borrowing/' + id, 'PUT', dict(from_date=loan['from_date'], due_date=loan['due_date'], status='borrowed'))
         check('lost loan cannot be reopened', code, [409])
     req('/borrowing/' + id + '/return', 'POST')
@@ -142,6 +159,10 @@ try:
         check('repeated return idempotent ' + str(_), code, [204])
     _, state = req('/book/' + book)
     check('copy availability never double-increments', 200 if state['available_copies'] == 1 else 500, [200])
+    code, _ = req('/borrowing', 'POST', {**loan, 'book_id': other_book})
+    check('returning the first book permits another title', code, [201])
+    if code == 201:
+        remember_loans(other_book)
     for token in ['', 'guess', "' OR '1'='1", 'A' * 43]:
         code, _ = req('/reader/setup/check', 'POST', {'token': token}, False)
         check('invalid setup token rejected ' + str(len(token)), code, [401])

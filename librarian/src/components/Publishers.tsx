@@ -1,3 +1,5 @@
+import { notify } from '../../../shared/notifications';
+import { responseError } from '../../../shared/api-errors';
 import { useI18n } from '../../../shared/i18n';
 import { Icon } from '../../../shared/Icon';
 import { usePaginatedList } from './usePaginatedList';
@@ -62,7 +64,7 @@ const PublishersSection: React.FC<Props> = ({ savedData, onDataChange }) => {
 
   const handleSave = async () => {
     if (!formData.name.trim()) {
-      alert(t("Publisher name is required"));
+      notify.error("Publisher name is required");
       return;
     }
 
@@ -84,19 +86,16 @@ const PublishersSection: React.FC<Props> = ({ savedData, onDataChange }) => {
         signal
       });
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || t("Failed to save publisher"));
-      }
+      if (!response.ok) throw await responseError(response);
 
       actionAbortController.current = null;
       handleCancelForm();
       fetchPublishers();
-      alert(t(editingPublisher ? "Publisher updated successfully!" : "Publisher created successfully!"));
+      notify.success(editingPublisher ? "Publisher updated successfully!" : "Publisher created successfully!");
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
       console.error('Error saving publisher:', error);
-      alert(t("Failed to save publisher") + " " + (error instanceof Error ? error.message : t("Please try again.")));
+      notify.failure(error, "Failed to save publisher");
     } finally {
       setActionLoading(false);
     }
@@ -114,19 +113,16 @@ const PublishersSection: React.FC<Props> = ({ savedData, onDataChange }) => {
         signal
       });
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || t("Failed to delete publisher"));
-      }
+      if (!response.ok) throw await responseError(response);
 
       actionAbortController.current = null;
       setDeleteModal({ isOpen: false, publisher: null });
       fetchPublishers();
-      alert(t("Publisher deleted successfully!"));
+      notify.success("Publisher deleted successfully!");
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
       console.error('Error deleting publisher:', error);
-      alert(t("Failed to delete publisher") + " " + (error instanceof Error ? error.message : t("Please try again.")));
+      notify.failure(error, "Failed to delete publisher");
     } finally {
       setActionLoading(false);
     }

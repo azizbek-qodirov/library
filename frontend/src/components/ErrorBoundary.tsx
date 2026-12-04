@@ -1,4 +1,5 @@
 import type { Message } from '../../../shared/i18n';
+import { notify } from '../../../shared/notifications';
 import { Component } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 
@@ -30,6 +31,7 @@ class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    notify.error('An unexpected error occurred.');
     console.error('Error caught by ErrorBoundary:', error, errorInfo);
   }
 
@@ -55,18 +57,7 @@ class ErrorBoundary extends Component<Props, State> {
         }}>
           <h2>{t("Something went wrong")}</h2>
           <p>{t("An unexpected error occurred.")}</p>
-          <details style={{ marginTop: '10px', textAlign: 'left' }}>
-            <summary style={{ cursor: 'pointer' }}>{t("Technical details")}</summary>
-            <pre style={{
-              background: '#fff',
-              padding: '10px',
-              borderRadius: '3px',
-              overflow: 'auto',
-              marginTop: '10px'
-            }}>
-              {this.state.error?.toString()}
-            </pre>
-          </details>
+
           <button
             onClick={this.handleReset}
             style={{

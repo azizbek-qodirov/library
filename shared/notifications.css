@@ -1,0 +1,32 @@
+.library-notifications {
+  position: fixed; inset: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) auto auto;
+  z-index: 10000; display: grid; gap: 10px; width: min(390px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px); overflow-y: auto; pointer-events: none;
+  font-family: inherit; font-weight: 400; font-size: 14px; line-height: 1.5; color: #183c59; text-align: left;
+}
+.library-toast {
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px 8px 12px 16px;
+  background: #fff; border: 1px solid #dce6ef; border-left: 4px solid #1675bb;
+  border-radius: 10px; box-shadow: 0 6px 24px #12324d26; pointer-events: auto;
+  animation: library-toast-in 160ms ease-out;
+}
+.library-toast-success { border-left-color: #168353; }
+.library-toast-warning { border-left-color: #a56708; }
+.library-toast-error { border-left-color: #bd2944; }
+.library-toast-symbol { display: grid; place-items: center; flex: 0 0 24px; height: 24px; border-radius: 50%; background: #edf4fa; font-weight: 700; }
+.library-toast-error .library-toast-symbol { color: #a31f38; background: #fceef1; }
+.library-toast-success .library-toast-symbol { color: #146c43; background: #eaf7ef; }
+.library-toast-content { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.library-toast-content strong { font-size: 13px; }
+.library-toast-content p { margin: 2px 0 0; }
+.library-toast-close { appearance: none; border: 0; border-radius: 6px; background: transparent; color: #466278; font-size: 24px; line-height: 1; min-width: 44px; min-height: 44px; padding: 0; cursor: pointer; }
+.library-toast-close:hover { background: #edf4fa; }
+.library-toast-close:focus-visible { outline: 2px solid #1675bb; outline-offset: -2px; }
+@keyframes library-toast-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .library-toast { animation: none; } }
+@media print { .library-notifications { display: none; } }
+.library-confirm-dialog { border: 1px solid #dce6ef; border-radius: 12px; padding: 24px; max-width: min(440px, calc(100vw - 32px)); color: #183c59; }
+.library-confirm-dialog::backdrop { background: #102d4a88; }
+.library-confirm-dialog h2 { font-size: 20px; margin: 0 0 16px; }
+.library-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.library-confirm-actions button { min-height: 44px; }

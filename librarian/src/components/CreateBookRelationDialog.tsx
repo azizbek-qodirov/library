@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useI18n } from '../../../shared/i18n';
 import { readAPI } from './api';
+import { notify } from '../../../shared/notifications';
 import type { Author, Category, Publisher } from './types';
 
 export type BookRelationKind = 'author' | 'publisher' | 'category';
@@ -52,7 +53,9 @@ export default function CreateBookRelationDialog({ kind, initialName, onCreated,
             const created = result[kind];
             if (!created?.id) throw new Error('Missing created record');
             onCreated(created);
-        } catch {
+            notify.success(kind === 'author' ? 'Author created and selected.' : kind === 'publisher' ? 'Publisher created and selected.' : 'Category created and selected.');
+        } catch (error) {
+            notify.failure(error, labels[kind].error);
             setError(true);
             setSaving(false);
         }

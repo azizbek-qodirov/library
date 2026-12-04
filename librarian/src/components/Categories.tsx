@@ -1,3 +1,5 @@
+import { notify } from '../../../shared/notifications';
+import { responseError } from '../../../shared/api-errors';
 import { useI18n } from '../../../shared/i18n';
 import { usePaginatedList } from './usePaginatedList';
 import { staffFetch } from './api';
@@ -55,7 +57,7 @@ const CategoriesSection = ({ savedData, onDataChange }: Props) => {
 
   const handleSave = async () => {
     if (!formData.name.trim()) {
-      alert(t("Category name is required"));
+      notify.error("Category name is required");
       return;
     }
 
@@ -78,15 +80,15 @@ const CategoriesSection = ({ savedData, onDataChange }: Props) => {
         signal
       });
 
-      if (!response.ok) throw new Error(t("Failed to save category"));
+      if (!response.ok) throw await responseError(response);
 
       actionAbortController.current = null;
       handleCancelForm();
       fetchCategories();
-      alert(t(editingCategory ? "Category updated successfully!" : "Category created successfully!"));
+      notify.success(editingCategory ? "Category updated successfully!" : "Category created successfully!");
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
-      alert(t("Failed to save category. Please try again."));
+      notify.failure(error, "Failed to save category. Please try again.");
     } finally {
       setActionLoading(false);
     }
@@ -105,7 +107,7 @@ const CategoriesSection = ({ savedData, onDataChange }: Props) => {
         signal
       });
 
-      if (!response.ok) throw new Error(t("Failed to delete category"));
+      if (!response.ok) throw await responseError(response);
 
       actionAbortController.current = null;
       setDeleteModal({ isOpen: false, category: null });
@@ -116,10 +118,10 @@ const CategoriesSection = ({ savedData, onDataChange }: Props) => {
       } else {
         fetchCategories();
       }
-      alert(t("Category deleted successfully!"));
+      notify.success("Category deleted successfully!");
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
-      alert(t("Failed to delete category. Please try again."));
+      notify.failure(error, "Failed to delete category. Please try again.");
     } finally {
       setActionLoading(false);
     }

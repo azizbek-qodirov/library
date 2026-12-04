@@ -1,3 +1,4 @@
+import { useNotice } from '../../../shared/notifications';
 import { useI18n } from '../../../shared/i18n';
 import { API_BASE_URL } from '../api';
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -29,6 +30,7 @@ function Categories() {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [categoriesError, setCategoriesError] = useState(false);
+  useNotice(categoriesError && 'Failed to load categories', 'warning');
   const [searchFilters, setSearchFilters] = useState<SearchFilters>(() => ({
     search: searchParams.get("search") || "",
     categoryIds: searchParams.get("categoryIds")?.split(",") ?? [],

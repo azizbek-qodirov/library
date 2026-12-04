@@ -140,7 +140,7 @@ func TestCatalogInventory(t *testing.T) {
 	for err := range results {
 		if err == nil {
 			successes++
-		} else if status.Code(err) != codes.FailedPrecondition {
+		} else if status.Code(err) != codes.FailedPrecondition && status.Code(err) != codes.AlreadyExists {
 			t.Fatalf("checkout error: %v", err)
 		}
 	}

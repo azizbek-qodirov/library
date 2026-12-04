@@ -1,3 +1,5 @@
+import { notify } from '../../../shared/notifications';
+import { responseError } from '../../../shared/api-errors';
 import { libraryToday } from '../../../shared/dates';
 import { useI18n } from '../../../shared/i18n';
 import { usePaginatedList } from './usePaginatedList';
@@ -56,11 +58,11 @@ const AuthorsSection = ({ savedData, onDataChange }: Props) => {
 
   const handleSave = async () => {
     if (!formData.name.trim()) {
-      alert(t("Author name is required"));
+      notify.error("Author name is required");
       return;
     }
 
-    if (formData.birth_date && formData.birth_date > libraryToday()) { alert(t('Birth date cannot be in the future.')); return; }
+    if (formData.birth_date && formData.birth_date > libraryToday()) { notify.error('Birth date cannot be in the future.'); return; }
     actionAbortController.current = new AbortController();
     const signal = actionAbortController.current.signal;
 
@@ -80,15 +82,15 @@ const AuthorsSection = ({ savedData, onDataChange }: Props) => {
         signal
       });
 
-      if (!response.ok) throw new Error(t("Failed to save author"));
+      if (!response.ok) throw await responseError(response);
 
       actionAbortController.current = null;
       handleCancelForm();
       fetchAuthors();
-      alert(t(editingAuthor ? "Author updated successfully!" : "Author created successfully!"));
+      notify.success(editingAuthor ? "Author updated successfully!" : "Author created successfully!");
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
-      alert(t("Failed to save author. Please try again."));
+      notify.failure(error, "Failed to save author. Please try again.");
     } finally {
       setActionLoading(false);
     }
@@ -107,15 +109,15 @@ const AuthorsSection = ({ savedData, onDataChange }: Props) => {
         signal
       });
 
-      if (!response.ok) throw new Error(t("Failed to delete author"));
+      if (!response.ok) throw await responseError(response);
 
       actionAbortController.current = null;
       setDeleteModal({ isOpen: false, author: null });
       fetchAuthors();
-      alert(t("Author deleted successfully!"));
+      notify.success("Author deleted successfully!");
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
-      alert(t("Failed to delete author. Please try again."));
+      notify.failure(error, "Failed to delete author. Please try again.");
     } finally {
       setActionLoading(false);
     }

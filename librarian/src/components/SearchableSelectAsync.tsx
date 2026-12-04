@@ -1,4 +1,5 @@
 import { useI18n } from '../../../shared/i18n';
+import { useNotice } from '../../../shared/notifications';
 import React, { useState, useRef, useEffect } from 'react';
 
 interface Option {
@@ -50,6 +51,7 @@ const SearchableSelectAsync: React.FC<SearchableSelectAsyncProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState(false);
+  useNotice(error && 'Could not load options.');
 
   const selectedValues = Array.isArray(value) ? value : (value ? [value] : []);
 
