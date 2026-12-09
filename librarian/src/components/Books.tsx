@@ -19,11 +19,12 @@ interface SavedData {
 }
 
 interface Props {
+    onStatistics?: (book: Book) => void;
     savedData?: SavedData;
     onDataChange: (data: SavedData | null) => void;
 }
 
-const BooksSection: React.FC<Props> = ({ savedData, onDataChange }) => {
+const BooksSection: React.FC<Props> = ({ savedData, onDataChange, onStatistics }) => {
   const { t } = useI18n();
     const [searchQuery, setSearchQuery] = useState(savedData?.searchQuery ?? '');
     const [showForm, setShowForm] = useState(false);
@@ -537,6 +538,7 @@ const BooksSection: React.FC<Props> = ({ savedData, onDataChange }) => {
                                                     <button className="btn btn-outline-secondary" onClick={() => setLabelBook(book)}>
                                                         {t("Labels")}
                                                     </button>
+                                                    {onStatistics && <button className="btn btn-outline-primary" onClick={() => onStatistics(book)}>{t('Book statistics')}</button>}
                                                     <button
                                                         className="btn btn-outline-danger"
                                                         onClick={() => setDeleteModal({ isOpen: true, book })}

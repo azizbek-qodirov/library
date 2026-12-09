@@ -45,6 +45,7 @@ func Run(cfg *cf.Config) {
 	server := grpc.NewServer(grpc.UnaryInterceptor(handleRPC))
 	pb.RegisterUserServiceServer(server, userService)
 	pb.RegisterReaderServiceServer(server, service.NewReaderService(pgm.DB))
+	pb.RegisterStatisticsServiceServer(server, service.NewStatisticsService(pgm.DB))
 	pb.RegisterCategoryServiceServer(server, categoryService)
 	pb.RegisterPublisherServiceServer(server, publisherService)
 	pb.RegisterAuthorServiceServer(server, authorService)

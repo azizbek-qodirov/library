@@ -1,0 +1,40 @@
+.statistics-page { color: var(--staff-ink, #193e5d); }
+.statistics-heading { display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.statistics-heading h1 { margin-bottom: .5rem; }
+.statistics-heading p { max-width: 65ch; color: #61768a; }
+.statistics-filters { background: white; border: 1px solid #dbe6ee; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem; }
+.statistics-presets, .statistics-actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.statistics-filter-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0; }
+.statistics-filter-grid label { display: block; margin-bottom: .4rem; font-weight: 600; font-size: .85rem; }
+.statistics-filter-grid .statistics-book-filter { grid-column: 1 / -1; }
+.statistics-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.statistics-metric { background: white; border: 1px solid #dbe6ee; border-radius: 12px; padding: 1.1rem; min-width: 0; }
+.statistics-metric span { display: block; color: #61768a; font-size: .82rem; }
+.statistics-metric strong { display: block; font-size: clamp(1.45rem,2.5vw,2rem); color: #164d7b; margin: .4rem 0; overflow-wrap: anywhere; }
+.statistics-metric small { font-size: .75rem; color: #61768a; }
+.statistics-columns { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0,1fr); gap: 1.25rem; align-items: start; margin-bottom: 1.25rem; }
+.statistics-panel { background: white; border: 1px solid #dbe6ee; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem; min-width: 0; }
+.statistics-panel h2 { font-size: 1.25rem; margin-bottom: .5rem; }
+.statistics-panel h3 { font-size: 1rem; }
+.statistics-caption { color: #61768a; font-size: .82rem; margin-bottom: 1rem; }
+.statistics-legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .82rem; }
+.statistics-legend span::before { display: inline-block; content: ''; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .35rem; background: var(--series-color); }
+.statistics-chart { width: 100%; height: auto; display: block; margin-top: .75rem; }
+.statistics-chart text { font: 12px Arial,sans-serif; fill: #526c82; }
+.statistics-bars { display: grid; gap: .8rem; }
+.statistics-bar-label { display: flex; justify-content: space-between; gap: 1rem; font-size: .82rem; margin-bottom: .25rem; }
+.statistics-track { height: 8px; border-radius: 5px; background: #edf3f8; overflow: hidden; }
+.statistics-track i { display: block; height: 100%; border-radius: 5px; background: #1675bb; }
+.statistics-table-wrap { overflow-x: auto; max-height: 420px; }
+.statistics-table { font-size: .84rem; width: 100%; }
+.statistics-table th { font-size: .76rem; color: #61768a; white-space: nowrap; }
+.statistics-table td, .statistics-table th { padding: .7rem .5rem; vertical-align: middle; border-bottom: 1px solid #edf3f8; }
+.statistics-book-button { border: 0; padding: 0; background: none; color: #1168a6; text-align: left; text-decoration: underline; overflow-wrap: anywhere; }
+.statistics-book-summary { background: #edf5fc; border: 1px solid #cde3f5; padding: 1.25rem; border-radius: 12px; margin-bottom: 1.5rem; }
+.statistics-book-summary h2 { overflow-wrap: anywhere; }
+.statistics-lifetime { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-top: 1rem; font-size: .85rem; }
+.statistics-lifetime strong { display: block; font-size: 1.3rem; }
+.statistics-footnote { color: #61768a; font-size: .8rem; }
+.statistics-busy { opacity: .55; pointer-events: none; }
+@media (max-width: 1000px) { .statistics-metrics, .statistics-filter-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .statistics-columns { grid-template-columns: minmax(0,1fr); gap: 0; } }
+@media (max-width: 480px) { .statistics-filters,.statistics-panel { padding: 1rem; } .statistics-filter-grid { grid-template-columns: minmax(0,1fr); } .statistics-metrics { gap: .65rem; } .statistics-metric { padding: .8rem; } .statistics-actions .btn { flex: 1; } }

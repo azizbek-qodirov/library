@@ -22,6 +22,7 @@ func TestStaffRoutes(t *testing.T) {
 		path   string
 	}{
 		{http.MethodGet, "/users"},
+		{http.MethodGet, "/statistics"},
 		{http.MethodGet, "/user/example"},
 		{http.MethodGet, "/borrowings"},
 		{http.MethodPost, "/borrowing/example/return"},

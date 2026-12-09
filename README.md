@@ -55,6 +55,49 @@ view these links. Public sign-in never exposes them. Links use the existing
 single-use, 24-hour setup tokens and resend throttle; active passwords are not
 reset. No SMTP credentials, email delivery, or database reset are needed.
 
+## Librarian statistics
+
+Open **Statistics** in the librarian menu, or choose **Book statistics** on a book
+row. Reports support inclusive date ranges, student/teacher filters, individual
+books, and daily, Monday-based weekly, monthly, quarterly or yearly aggregation.
+The default is the last 30 days; quick ranges cover 7, 30, 90 and 365 days or the
+current year. Daily reports allow up to 366 days; larger intervals allow five
+calendar years. First and last buckets can contain partial intervals.
+
+The dashboard includes circulation trends, equal-length previous-period
+comparisons, unique readers/titles, participation, repeat borrowing, on-time/late
+returns, average and median recorded loan duration, weekday patterns, group and
+category activity, popular/unused titles, overdue age bands, upcoming due dates,
+and current inventory use. Individual books also show lifetime circulation,
+unique borrowers, and first/last checkout dates. CSV downloads include the trend
+data and visible rankings (up to 10 entries per ranking), with spreadsheet-formula
+escaping and UTF-8 text.
+
+Checkouts use `from_date`; returns use `returned_at`, including books issued
+before the selected period. Effective deadlines include extensions. Missing
+historical return dates are reported as a data-quality warning and excluded from
+return timing. Calendar dates use the university day in Asia/Tashkent. Registration
+timestamps follow the configured PostgreSQL time zone and are converted to that
+day (including native installations whose database uses local time). Previous-period
+growth is labelled as new activity when its baseline is zero.
+
+Participation includes borrowers registered by the period end or with earlier
+loan records, so backfilled borrowing does not create an impossible denominator.
+Role/group breakdowns use current profiles. New registrations follow date/role
+filters independently of a selected book. Categories can overlap. Quiet-title
+rankings exclude reference-only titles and books added after the period.
+
+Current loan status and inventory always describe today, rather than historical
+stock. Inventory includes every borrower type even when circulation is filtered
+to one role. Loans per copy use current lendable holdings. These are borrowing
+statistics; reading time and completion are not tracked.
+
+The staff-only API is `GET /api/statistics` with optional `from_date`, `to_date`,
+`interval`, `role`, and `book_id` parameters. One PostgreSQL statement supplies a
+consistent snapshot for each report. Migration 000011 adds supporting indexes.
+CI runs `deploy/statistics_smoke.py`; `deploy/statistics_browser_smoke.cjs` tests
+the translated interface with browser-only fixtures.
+
 ## Upgrade an existing database
 
 Back up the database, then run `make migrate` before deploying both new Go services. Migration 000003 treats borrowed and lost records as outstanding copies. It sets availability to total copies minus those records and raises totals when there are already more outstanding records than copies. Review these counts against physical stock if the old catalog tracked missing or unavailable copies manually. Lost copies become available again only when marked returned.

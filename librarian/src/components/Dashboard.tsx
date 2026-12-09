@@ -14,8 +14,12 @@ import PublishersSection from './Publishers';
 import RecommendedSection from './Recommended';
 import UsersSection from './UsersSection';
 import UniversityBrand from './UniversityBrand';
+import StatisticsSection from './Statistics';
+import { libraryToday } from '../../../shared/dates';
+import type { Book } from '../../../shared/library-api';
 
 type SectionData = {
+  statistics: ComponentProps<typeof StatisticsSection>['savedData'];
   users: ComponentProps<typeof UsersSection>['savedData'];
   categories: ComponentProps<typeof CategoriesSection>['savedData'];
   authors: ComponentProps<typeof AuthorsSection>['savedData'];
@@ -38,6 +42,7 @@ const LibrarianDashboard = ({ onSignOut }: { onSignOut: () => void }) => {
     if (menuOpen) navigation.current?.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus();
   }, [menuOpen]);
   const menuItems: { id: keyof SectionData; label: Message; icon: IconName }[] = [
+    { id: 'statistics', label: 'Statistics', icon: 'statistics' },
     { id: 'users', label: 'Users', icon: 'users' },
     { id: 'books', label: 'Books', icon: 'book' },
     { id: 'borrowings', label: 'Borrowings', icon: 'loans' },
@@ -66,8 +71,17 @@ const LibrarianDashboard = ({ onSignOut }: { onSignOut: () => void }) => {
     }));
   };
 
+  const openBookStatistics = (book: Book) => {
+    const to = libraryToday();
+    const from = new Date(to + 'T00:00:00Z'); from.setUTCDate(from.getUTCDate() - 29);
+    handleSectionDataChange('statistics', { from: from.toISOString().slice(0, 10), to, interval: 'day', role: '', ...savedSectionData.statistics, bookId: book.id, bookLabel: book.title });
+    handleSectionChange('statistics');
+  };
+
   const renderActiveSection = () => {
     switch (activeSection) {
+      case 'statistics':
+        return <StatisticsSection savedData={savedSectionData.statistics} onDataChange={data => handleSectionDataChange('statistics', data)} />;
       case 'users':
         return <UsersSection savedData={savedSectionData.users} onDataChange={data => handleSectionDataChange('users', data)} />;
       case 'categories':
@@ -77,7 +91,7 @@ const LibrarianDashboard = ({ onSignOut }: { onSignOut: () => void }) => {
       case 'publishers':
         return <PublishersSection savedData={savedSectionData.publishers} onDataChange={data => handleSectionDataChange('publishers', data)} />;
       case 'books':
-        return <BooksSection savedData={savedSectionData.books} onDataChange={data => handleSectionDataChange('books', data ?? undefined)} />;
+        return <BooksSection savedData={savedSectionData.books} onDataChange={data => handleSectionDataChange('books', data ?? undefined)} onStatistics={openBookStatistics} />;
       case 'borrowings':
         return <BorrowingsSection savedData={savedSectionData.borrowings ?? null} onDataChange={data => handleSectionDataChange('borrowings', data)} />;
       case 'recommended':
@@ -115,7 +129,7 @@ const LibrarianDashboard = ({ onSignOut }: { onSignOut: () => void }) => {
               aria-current={activeSection === item.id ? 'page' : undefined}>
               <Icon name={item.icon} />
               <span>{t(item.label)}</span>
-              {savedSectionData[item.id] && (
+              {item.id !== 'statistics' && savedSectionData[item.id] && (
                 <span className="staff-unsaved" role="img" title={t('Unsaved changes')} aria-label={t('Unsaved changes')} />
               )}
             </button>

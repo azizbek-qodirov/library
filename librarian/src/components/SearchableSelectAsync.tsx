@@ -49,6 +49,7 @@ const SearchableSelectAsync: React.FC<SearchableSelectAsyncProps> = ({
   const [selectedOptionsCache, setSelectedOptionsCache] = useState<Map<string, Option>>(new Map());
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const restoringSelectionFocus = useRef(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState(false);
   useNotice(error && 'Could not load options.');
@@ -129,7 +130,10 @@ const SearchableSelectAsync: React.FC<SearchableSelectAsyncProps> = ({
       setIsOpen(false);
       setSearchQuery('');
     }
+    // Restore keyboard focus without reopening a single-choice dropdown.
+    restoringSelectionFocus.current = !multiple;
     inputRef.current?.focus();
+    restoringSelectionFocus.current = false;
   };
 
   const handleRemove = (optionId: string, e: React.MouseEvent) => {
@@ -210,7 +214,7 @@ const SearchableSelectAsync: React.FC<SearchableSelectAsyncProps> = ({
         <div
           className={`form-control d-flex flex-wrap align-items-center gap-1 ${disabled ? 'bg-light' : ''}`}
           style={{ minHeight: '38px', cursor: disabled ? 'not-allowed' : 'text' }}
-          onClick={() => !disabled && inputRef.current?.focus()}
+          onClick={() => { if (!disabled) { inputRef.current?.focus(); setIsOpen(true); } }}
         >
           {selectedValues.map(val => {
             const label = getSelectedLabel(val);
@@ -249,7 +253,7 @@ const SearchableSelectAsync: React.FC<SearchableSelectAsyncProps> = ({
               setSearchQuery(e.target.value);
               if (!isOpen) setIsOpen(true);
             }}
-            onFocus={() => !disabled && setIsOpen(true)}
+            onFocus={() => !disabled && !restoringSelectionFocus.current && setIsOpen(true)}
             onKeyDown={handleKeyDown}
             placeholder={selectedValues.length === 0 ? placeholder : ''}
             disabled={disabled}

@@ -53,6 +53,7 @@ jobs:
           python3 deploy/smoke.py
           python3 deploy/api_smoke.py
           QA_ALLOW_WRITES=1 python3 deploy/negative_smoke.py
+          python3 deploy/statistics_smoke.py
           docker compose run --rm migrate
 
       - name: Show container status on failure

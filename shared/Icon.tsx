@@ -1,4 +1,5 @@
 const paths = {
+  statistics: 'M4 3v18h17M8 17v-5m5 5V7m5 10V4',
   lock: 'M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zm2 0V7a4 4 0 0 1 8 0v4m-4 4v2',
   arrowRight: 'M4 12h16m-6-6 6 6-6 6',
   library: 'M3 4h5v16H3zM9 4h5v16H9zM15 5l4-1 4 15-4 1zM3 8h5m1 0h5',

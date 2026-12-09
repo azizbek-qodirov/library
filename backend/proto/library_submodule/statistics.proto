@@ -1,0 +1,128 @@
+syntax = "proto3";
+option go_package = "/internal/pkg/genproto";
+package protos;
+
+service StatisticsService {
+  rpc GetStatistics(StatisticsReq) returns (StatisticsRes);
+}
+message StatisticsReq {
+  string from_date = 1;
+  string to_date = 2;
+  string interval = 3;
+  string role = 4;
+  string book_id = 5;
+}
+message StatisticsSummary {
+  int64 checkouts = 1;
+  int64 returns = 2;
+  int64 active_borrowers = 3;
+  int64 unique_titles = 4;
+  int64 new_borrowers = 5;
+  int64 eligible_borrowers = 6;
+  int64 repeat_borrowers = 7;
+  int64 previous_checkouts = 8;
+  int64 previous_returns = 9;
+  int64 previous_active_borrowers = 10;
+  int64 on_time_returns = 11;
+  int64 late_returns = 12;
+  double average_loan_days = 13;
+  double median_loan_days = 14;
+  double average_late_days = 15;
+  int64 borrowed_now = 16;
+  int64 lost_now = 17;
+  int64 overdue_now = 18;
+  int64 due_soon = 19;
+  int64 longest_overdue_days = 20;
+  int64 quiet_titles = 21;
+  int64 undated_returns = 22;
+}
+message StatisticsInventory {
+  int64 titles = 1;
+  int64 copies = 2;
+  int64 available = 3;
+  int64 borrowed = 4;
+  int64 lost = 5;
+  int64 reference_copies = 6;
+  int64 unavailable_titles = 7;
+}
+message StatisticsPoint {
+  string period = 1;
+  int64 checkouts = 2;
+  int64 returns = 3;
+  int64 borrowers = 4;
+  int64 student_checkouts = 5;
+  int64 teacher_checkouts = 6;
+  int64 new_borrowers = 7;
+}
+message StatisticsRole {
+  string role = 1;
+  int64 registered = 2;
+  int64 active_borrowers = 3;
+  int64 checkouts = 4;
+  int64 returns = 5;
+  int64 overdue = 6;
+  int64 lost = 7;
+}
+message StatisticsBook {
+  string id = 1;
+  string title = 2;
+  string isbn = 3;
+  int64 checkouts = 4;
+  int64 borrowers = 5;
+  int64 student_checkouts = 6;
+  int64 teacher_checkouts = 7;
+  int64 available = 8;
+  int64 copies = 9;
+  int64 overdue = 10;
+  string last_checkout = 11;
+}
+message StatisticsGroup {
+  string name = 1;
+  int64 registered = 2;
+  int64 borrowers = 3;
+  int64 checkouts = 4;
+}
+message StatisticsCategory {
+  string id = 1;
+  string name = 2;
+  int64 checkouts = 3;
+  int64 borrowers = 4;
+}
+message StatisticsAge {
+  string band = 1;
+  int64 count = 2;
+}
+message StatisticsWeekday {
+  int32 day = 1;
+  int64 checkouts = 2;
+}
+message StatisticsBookLifetime {
+  string id = 1;
+  string title = 2;
+  string isbn = 3;
+  int64 checkouts = 4;
+  int64 borrowers = 5;
+  int64 student_checkouts = 6;
+  int64 teacher_checkouts = 7;
+  string first_checkout = 8;
+  string last_checkout = 9;
+}
+message StatisticsRes {
+  string from_date = 1;
+  string to_date = 2;
+  string previous_from_date = 3;
+  string previous_to_date = 4;
+  string today = 5;
+  string interval = 6;
+  StatisticsSummary summary = 7;
+  StatisticsInventory inventory = 8;
+  repeated StatisticsPoint series = 9;
+  repeated StatisticsRole roles = 10;
+  repeated StatisticsBook popular_books = 11;
+  repeated StatisticsBook quiet_books = 12;
+  repeated StatisticsGroup groups = 13;
+  repeated StatisticsCategory categories = 14;
+  repeated StatisticsAge overdue_age = 15;
+  repeated StatisticsWeekday weekdays = 16;
+  StatisticsBookLifetime book = 17;
+}

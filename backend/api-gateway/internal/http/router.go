@@ -105,6 +105,7 @@ func NewRouter(h *handlers.HTTPHandler, logger *l.Logger, cfg *config.Config) *g
 	reader.GET("/loans", h.ReaderLoans)
 	staff.POST("/user/:id/invite", h.InviteReader)
 	staff.POST("/user/:id/setup-link", h.CreateReaderDevSetupLink)
+	staff.GET("/statistics", h.GetStatistics)
 
 	// Users
 	staff.POST("/user", h.CreateUser)
