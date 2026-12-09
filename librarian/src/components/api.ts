@@ -3,6 +3,8 @@ import { API_BASE_URL } from './types';
 import { responseError } from '../../../shared/api-errors';
 
 let authorization: string | undefined;
+let devSetupLinks = false;
+export const readerDevSetupLinksEnabled = () => devSetupLinks;
 
 export class StaffSignInError extends Error {
   readonly key: Message;
@@ -22,10 +24,12 @@ export async function signIn(username: string, password: string) {
   if (response.status === 503) throw new StaffSignInError('Staff access has not been configured.');
   if (!response.ok) throw new StaffSignInError('Sign-in failed. Check your username and password.');
   authorization = credentials;
+  devSetupLinks = response.headers.get('X-Reader-Dev-Setup-Links') === 'true';
 }
 
 export function signOut() {
   authorization = undefined;
+  devSetupLinks = false;
 }
 
 export function staffFetch(url: string, options?: RequestInit) {

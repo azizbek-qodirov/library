@@ -40,6 +40,21 @@ The setup token is carried in the URL fragment and removed from browser history 
 
 Apply migrations before upgrading the services. Missing SMTP configuration disables email delivery without stopping the catalog or existing active readers from signing in. For local testing, use a development SMTP inbox and `SMTP_TLS_MODE=none`; never substitute publicly readable storage for private reader messages.
 
+### Test reader accounts without SMTP
+
+Set `READER_DEV_SETUP_LINKS=true` in the root `.env` for Compose (or the gateway
+`.env` for native development), then rebuild/restart the gateway and librarian UI.
+Sign in to the librarian panel and use **Users → Setup without email (dev)** on a
+borrower with an email and a pending password. Choose **Open password setup** or
+copy the link, set a password, and sign in to the public catalog normally.
+
+`READER_PUBLIC_URL` must point to your catalog, such as `http://localhost:8080`
+for Compose or `http://localhost:5173` for native development. The feature defaults
+to `false`; turn it off for production. Only authenticated staff can create or
+view these links. Public sign-in never exposes them. Links use the existing
+single-use, 24-hour setup tokens and resend throttle; active passwords are not
+reset. No SMTP credentials, email delivery, or database reset are needed.
+
 ## Upgrade an existing database
 
 Back up the database, then run `make migrate` before deploying both new Go services. Migration 000003 treats borrowed and lost records as outstanding copies. It sets availability to total copies minus those records and raises totals when there are already more outstanding records than copies. Review these counts against physical stock if the old catalog tracked missing or unavailable copies manually. Lost copies become available again only when marked returned.

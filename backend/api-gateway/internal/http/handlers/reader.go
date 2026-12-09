@@ -209,6 +209,51 @@ func (h *HTTPHandler) InviteReader(c *gin.Context) {
 	c.JSON(code, gin.H{"invitation_status": delivery})
 }
 
+// Development-only SMTP substitute. The route remains staff-authenticated;
+// public sign-in never returns a setup token, even when this option is enabled.
+func (h *HTTPHandler) CreateReaderDevSetupLink(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	c.Header("Referrer-Policy", "no-referrer")
+	if !h.Config.READER_DEV_SETUP_LINKS {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Development setup links are disabled."})
+		return
+	}
+	if validation.ValidateUUID(c.Param("id"), "User ID") != nil {
+		c.JSON(400, gin.H{"error": "Invalid user ID"})
+		return
+	}
+	endpoint, err := url.Parse(h.Config.READER_PUBLIC_URL)
+	if err != nil || endpoint.Host == "" || endpoint.User != nil || (endpoint.Scheme != "http" && endpoint.Scheme != "https") {
+		c.JSON(503, gin.H{"error": "Configure READER_PUBLIC_URL before creating a setup link."})
+		return
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
+	defer cancel()
+	user, err := h.US.GetUser(ctx, &pb.ByID{Id: c.Param("id")})
+	if err != nil {
+		readerError(c, err)
+		return
+	}
+	if strings.TrimSpace(user.GetEmail()) == "" {
+		c.JSON(400, gin.H{"error": "Add an email address to this borrower first."})
+		return
+	}
+	if user.AccountStatus == "active" {
+		c.JSON(409, gin.H{"error": "This account already has a password."})
+		return
+	}
+	invitation, err := h.ReaderS.Invite(ctx, &pb.ReaderEmailReq{Email: user.GetEmail()})
+	if err != nil {
+		readerError(c, err)
+		return
+	}
+	endpoint.Path = strings.TrimRight(endpoint.Path, "/") + "/account/setup"
+	endpoint.RawPath = ""
+	endpoint.RawQuery = ""
+	endpoint.Fragment = "token=" + invitation.Token
+	c.JSON(200, gin.H{"setup_url": endpoint.String()})
+}
+
 // Apply a bounded per-IP limit and reject cross-origin state changes. Never trust
 // forwarded IP headers here: they are controlled by a separately configured proxy.
 func (h *HTTPHandler) ReaderGuard() gin.HandlerFunc {

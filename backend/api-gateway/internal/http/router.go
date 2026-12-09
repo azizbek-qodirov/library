@@ -71,6 +71,7 @@ func NewRouter(h *handlers.HTTPHandler, logger *l.Logger, cfg *config.Config) *g
 		if allowed {
 			c.Writer.Header().Set("Access-Control-Allow-Origin", origin)
 			c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
+			c.Writer.Header().Set("Access-Control-Expose-Headers", "X-Reader-Dev-Setup-Links")
 			c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With")
 			c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, DELETE")
 		}
@@ -87,6 +88,9 @@ func NewRouter(h *handlers.HTTPHandler, logger *l.Logger, cfg *config.Config) *g
 	staff.Use(requireStaff(cfg))
 	staff.GET("/staff/session", func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
+		if cfg.READER_DEV_SETUP_LINKS {
+			c.Header("X-Reader-Dev-Setup-Links", "true")
+		}
 		c.Status(http.StatusNoContent)
 	})
 
@@ -100,6 +104,7 @@ func NewRouter(h *handlers.HTTPHandler, logger *l.Logger, cfg *config.Config) *g
 	reader.GET("/me", h.ReaderMe)
 	reader.GET("/loans", h.ReaderLoans)
 	staff.POST("/user/:id/invite", h.InviteReader)
+	staff.POST("/user/:id/setup-link", h.CreateReaderDevSetupLink)
 
 	// Users
 	staff.POST("/user", h.CreateUser)

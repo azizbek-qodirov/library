@@ -3,7 +3,8 @@ import { responseError } from '../../../shared/api-errors';
 import { useI18n } from '../../../shared/i18n';
 import { Icon } from '../../../shared/Icon';
 import { usePaginatedList } from './usePaginatedList';
-import { staffFetch } from './api';
+import { readAPI, readerDevSetupLinksEnabled, staffFetch } from './api';
+import ReaderSetupLinkDialog from './ReaderSetupLinkDialog';
 
 import { useEffect, useState, useRef } from 'react';
 import DeleteConfirmationModal from './DeleteConfirmation';
@@ -33,9 +34,22 @@ const UsersSection = ({ savedData, onDataChange }: {
   const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; user: User | null }>({ isOpen: false, user: null });
   const [actionLoading, setActionLoading] = useState(false);
   const [inviteUserId, setInviteUserId] = useState<string | null>(null);
+  const [setupUserId, setSetupUserId] = useState<string | null>(null);
+  const [setupLink, setSetupLink] = useState<{ name: string; url: string } | null>(null);
+  const devSetupEnabled = readerDevSetupLinksEnabled();
+  const createSetupLink = async (user: User) => {
+    setSetupUserId(user.id);
+    try {
+      const result = await readAPI<{ setup_url: string }>(`/user/${user.id}/setup-link`, { method: 'POST' });
+      setSetupLink({ name: user.full_name, url: result.setup_url });
+      notify.success('Development setup link ready.');
+    } catch (error) { notify.failure(error, 'Could not create a setup link. Please try again.'); }
+    finally { setSetupUserId(null); }
+  };
   const invitationNotice = (delivery: string) => {
     if (delivery === 'sent') notify.success('Password setup email sent.');
     else if (delivery === 'rate_limited') notify.warning('Please check your email or wait one minute before trying again.');
+    else if (devSetupEnabled && (delivery === 'not_configured' || delivery === 'failed')) notify.info('Borrower saved. Use Setup without email (dev) to set the password.');
     else if (delivery === 'not_configured' || delivery === 'failed') notify.warning('User saved, but the invitation was not sent. Check email settings and use Resend invitation.');
   };
   const resendInvitation = async (user: User) => {
@@ -431,8 +445,11 @@ const UsersSection = ({ savedData, onDataChange }: {
                           >
                             {t("Edit")}
                           </button>
-                          {user.email && user.account_status !== 'active' && <button className="btn btn-outline-primary" disabled={inviteUserId !== null}
+                          {user.email && user.account_status !== 'active' && <button className="btn btn-outline-primary" disabled={inviteUserId !== null || setupUserId !== null}
                             onClick={() => resendInvitation(user)}>{t(inviteUserId === user.id ? 'Sending…' : 'Resend invitation')}</button>}
+                          {devSetupEnabled && user.email && user.account_status !== 'active' && <button className="btn btn-outline-primary"
+                            disabled={inviteUserId !== null || setupUserId !== null} onClick={() => createSetupLink(user)}>
+                            {t(setupUserId === user.id ? 'Please wait…' : 'Setup without email (dev)')}</button>}
                           <button
                             className="btn btn-outline-danger"
                             onClick={() => setDeleteModal({ isOpen: true, user })}
@@ -452,6 +469,8 @@ const UsersSection = ({ savedData, onDataChange }: {
       </div>
 
       {renderPagination()}
+
+      {setupLink && <ReaderSetupLinkDialog name={setupLink.name} url={setupLink.url} onClose={() => { setSetupLink(null); fetchUsers(); }} />}
 
       <DeleteConfirmationModal
         isOpen={deleteModal.isOpen}

@@ -21,15 +21,16 @@ type Config struct {
 	MINIO_USE_SSL     bool
 	MINIO_BUCKET_NAME string
 
-	CORS_ALLOWED_ORIGINS string
-	READER_PUBLIC_URL    string
-	READER_COOKIE_SECURE bool
-	SMTP_HOST            string
-	SMTP_PORT            string
-	SMTP_FROM            string
-	SMTP_USERNAME        string
-	SMTP_PASSWORD        string
-	SMTP_TLS_MODE        string
+	CORS_ALLOWED_ORIGINS   string
+	READER_PUBLIC_URL      string
+	READER_COOKIE_SECURE   bool
+	READER_DEV_SETUP_LINKS bool
+	SMTP_HOST              string
+	SMTP_PORT              string
+	SMTP_FROM              string
+	SMTP_USERNAME          string
+	SMTP_PASSWORD          string
+	SMTP_TLS_MODE          string
 }
 
 func Load() Config {
@@ -55,6 +56,7 @@ func Load() Config {
 
 	config.READER_PUBLIC_URL = cast.ToString(get("READER_PUBLIC_URL", "http://localhost:5173"))
 	config.READER_COOKIE_SECURE = cast.ToBool(get("READER_COOKIE_SECURE", false))
+	config.READER_DEV_SETUP_LINKS = cast.ToBool(get("READER_DEV_SETUP_LINKS", false))
 	config.SMTP_HOST = os.Getenv("SMTP_HOST")
 	config.SMTP_PORT = cast.ToString(get("SMTP_PORT", "587"))
 	config.SMTP_FROM = os.Getenv("SMTP_FROM")

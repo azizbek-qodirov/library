@@ -17,8 +17,9 @@ import (
 
 type readerStub struct {
 	pb.ReaderServiceClient
-	active  bool
-	invites int
+	active    bool
+	invites   int
+	inviteErr error
 }
 
 func (s *readerStub) CheckEmail(_ context.Context, r *pb.ReaderEmailReq, _ ...grpc.CallOption) (*pb.ReaderEmailState, error) {
@@ -29,6 +30,9 @@ func (s *readerStub) CheckEmail(_ context.Context, r *pb.ReaderEmailReq, _ ...gr
 }
 func (s *readerStub) Invite(_ context.Context, r *pb.ReaderEmailReq, _ ...grpc.CallOption) (*pb.ReaderInvitation, error) {
 	s.invites++
+	if s.inviteErr != nil {
+		return nil, s.inviteErr
+	}
 	return &pb.ReaderInvitation{Email: r.Email, FullName: "Test reader", Token: "test-only-setup-token"}, nil
 }
 func (s *readerStub) Login(_ context.Context, r *pb.ReaderLoginReq, _ ...grpc.CallOption) (*pb.ReaderSession, error) {
@@ -62,6 +66,7 @@ func (s *mailStub) SendSetup(_ context.Context, _, _, _ string) error {
 type userStub struct {
 	pb.UserServiceClient
 	created bool
+	profile *pb.UserGetRes
 }
 
 func (s *userStub) CreateUser(_ context.Context, _ *pb.UserCreateReq, _ ...grpc.CallOption) (*pb.Void, error) {
@@ -69,6 +74,9 @@ func (s *userStub) CreateUser(_ context.Context, _ *pb.UserCreateReq, _ ...grpc.
 	return &pb.Void{}, nil
 }
 func (s *userStub) GetUser(_ context.Context, _ *pb.ByID, _ ...grpc.CallOption) (*pb.UserGetRes, error) {
+	if s.profile != nil {
+		return s.profile, nil
+	}
 	email := "reader@example.test"
 	return &pb.UserGetRes{Email: &email, AccountStatus: "pending"}, nil
 }
