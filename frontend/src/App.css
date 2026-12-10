@@ -12,7 +12,7 @@
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+  font-family: 'Inter', system-ui, sans-serif;
   background-color: #f8f9fa;
 }
 
@@ -28,18 +28,18 @@ body {
 }
 
 .categories-page {
-  padding-top: 76px; /* Account for fixed navbar */
+  padding-top: 106px; /* Account for fixed university header */
 }
 
 /* Library Color Variables - Global */
 :root {
-  --library-primary: #2563eb;    /* Deep Blue */
-  --library-secondary: #059669;  /* Emerald Green */
-  --library-accent: #7c3aed;     /* Purple */
-  --library-dark: #1e293b;       /* Slate Dark */
+  --library-primary: #1a4066;
+  --library-secondary: #176fc2;
+  --library-accent: #2a8ff4;
+  --library-dark: #143352;
   --library-light: #f8fafc;      /* Slate Light */
-  --library-text: #334155;       /* Slate Gray */
-  --library-muted: #64748b;      /* Slate Medium */
+  --library-text: #0d1a26;
+  --library-muted: #52667a;
 }
 
 /* Custom scrollbar */
@@ -58,4 +58,8 @@ body {
 
 .app::-webkit-scrollbar-thumb:hover {
   background: #1d4ed8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; }
 }

@@ -2,6 +2,22 @@
 
 The public React app serves the catalog. The librarian React app manages books, borrowers, loans, and recommendations. Both use the Go HTTP gateway, which calls the Go library service over gRPC. PostgreSQL stores records and MinIO stores public cover images.
 
+## Public landing page
+
+The catalog homepage uses the same Oxus logo, navy/blue palette, locally hosted
+fonts, and campus imagery as the librarian panel. Its reading-room display adapts
+the supplied open-book design to live recommendations, cover images, availability,
+and book details. Pages turn every 2.5 seconds and reverse at the end of the list.
+Readers can pause, use the arrow buttons/keyboard, or swipe. Hovering, keyboard
+focus, an open details dialog, and a hidden browser tab suspend automatic turns.
+Reduced-motion settings disable autoplay; manual page changes happen without
+animation. All interface text is provided in Uzbek, English, and Russian.
+
+After building and starting the stack, run `node deploy/landing_browser_smoke.cjs`
+with Playwright available (`CHROMIUM_EXECUTABLE_PATH` can select system Chromium).
+This read-only suite uses browser fixtures for animation, responsive layouts,
+localization, search/sign-in links, missing covers and error recovery.
+
 ## Run locally
 
 Install Go 1.26.11, Node 22, PostgreSQL, MinIO, and the `migrate` CLI with PostgreSQL support.

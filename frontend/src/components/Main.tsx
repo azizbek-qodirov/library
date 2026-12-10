@@ -1,295 +1,93 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useNotice } from '../../../shared/notifications';
 import type { Message } from '../../../shared/i18n';
 import { useI18n } from '../../../shared/i18n';
 import { Icon } from '../../../shared/Icon';
 import { API_BASE_URL } from '../api';
-import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import BookPopup from "./BookPopup";
-import type { Book } from "./types";
-
-interface RecommendedResponse {
-  recommendeds: Array<{ book_id: Book }>;
-  total_count: number;
-}
+import AnimatedBook from './AnimatedBook';
+import BookPopup from './BookPopup';
+import type { Book } from './types';
 
 function Main() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const [recommendedBooks, setRecommendedBooks] = useState<Book[]>([]);
+  const [books, setBooks] = useState<Book[]>([]);
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Message | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useNotice(error);
 
   useEffect(() => {
-    const abortController = new AbortController();
-
-    const fetchRecommendedBooks = async () => {
+    const controller = new AbortController();
+    async function load() {
+      setLoading(true); setError(null);
       try {
-        setIsLoading(true);
-        setError(null);
-        const res = await fetch(`${API_BASE_URL}/recommended?limit=8`, {
-          signal: abortController.signal
-        });
-        if (res.ok) {
-          const data: RecommendedResponse = await res.json();
-          setRecommendedBooks(data.recommendeds?.map(r => r.book_id) || []);
-        } else {
-          setError("Could not load recommended books");
-        }
-      } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') return; // Ignore abort errors
-        console.error("Failed to fetch recommended books:", err);
-        setError("Could not connect to the server");
+        const response = await fetch(`${API_BASE_URL}/recommended?limit=8`, { signal: controller.signal });
+        if (!response.ok) throw new Error('recommended');
+        const data: { recommendeds?: { book_id: Book }[] } = await response.json();
+        if (!controller.signal.aborted) setBooks(data.recommendeds?.map(item => item.book_id).filter(book => book?.id) ?? []);
+      } catch {
+        if (!controller.signal.aborted) setError('Could not load recommended books');
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
-    };
-
-    fetchRecommendedBooks();
-
-    return () => {
-      abortController.abort();
-    };
-  }, []);
-
-  const nextSlide = useCallback(() => {
-    if (isTransitioning) return;
-    setIsTransitioning(true);
-    setCurrentSlide((prev) => (prev + 1) % recommendedBooks.length);
-    const timeout = setTimeout(() => setIsTransitioning(false), 400);
-    return () => clearTimeout(timeout);
-  }, [isTransitioning, recommendedBooks.length]);
-
-  const prevSlide = useCallback(() => {
-    if (isTransitioning) return;
-    setIsTransitioning(true);
-    setCurrentSlide((prev) => (prev - 1 + recommendedBooks.length) % recommendedBooks.length);
-    const timeout = setTimeout(() => setIsTransitioning(false), 400);
-    return () => clearTimeout(timeout);
-  }, [isTransitioning, recommendedBooks.length]);
-
-  useEffect(() => {
-    if (isPaused || recommendedBooks.length === 0 || isTransitioning) return;
-
-    const interval = setInterval(() => {
-      if (window.matchMedia("(min-width: 992px) and (prefers-reduced-motion: no-preference)").matches) nextSlide();
-    }, 3000);
-
-    return () => clearInterval(interval);
-  }, [isPaused, recommendedBooks.length, isTransitioning, nextSlide]);
-
-  const goToSlide = (index: number) => {
-    if (isTransitioning || index === currentSlide) return;
-    setIsTransitioning(true);
-    setCurrentSlide(index);
-    setTimeout(() => setIsTransitioning(false), 400);
-  };
+    }
+    void load();
+    return () => controller.abort();
+  }, [attempt]);
 
   return (
-    <div className="main-page library-home">
-      <div className="container-fluid">
-        <div className="row align-items-center library-home-layout">
-          {/* Left Content */}
-          <div className="col-lg-6 col-md-12">
-            <div className="library-home-intro px-lg-5">
-              <h1 className="display-3 fw-bold text-white library-home-heading">
-                {t("Welcome to Oxus University Library")}
-              </h1>
-              <p className="lead text-light opacity-75 library-home-copy">
-                {t("Every great idea starts on the first page. Find your next book with us.")}
-              </p>
-              <button
-                className="btn-explore"
-                onClick={() => navigate("/categories")}
-              >
-                <span className="btn-text">{t("Explore books")}</span>
-                <span className="btn-arrow">→</span>
-                <div className="btn-bg"></div>
-              </button>
+    <div className="oxus-home">
+      <section className="oxus-hero" aria-labelledby="library-welcome">
+        <div className="oxus-hero-inner">
+          <div className="oxus-intro">
+            <p className="oxus-eyebrow"><span />{t('Oxus University Library')}</p>
+            <h1 id="library-welcome">{t('A place for knowledge.')}<br /><em>{t('A space for discovery.')}</em></h1>
+            <p className="oxus-intro-copy">{t('Explore the university collection, find available books, and make room for your next idea.')}</p>
+            <form className="oxus-catalog-search" role="search" onSubmit={event => {
+              event.preventDefault();
+              const params = new URLSearchParams({ category: 'all' });
+              if (search.trim()) params.set('search', search.trim());
+              navigate(`/categories?${params}`);
+            }}>
+              <label className="visually-hidden" htmlFor="home-book-search">{t('Search books')}</label>
+              <input id="home-book-search" type="search" placeholder={t('Search by title, author or ISBN')} value={search} onChange={event => setSearch(event.target.value)} maxLength={250} />
+              <button type="submit" aria-label={t('Search books')}><Icon name="arrowRight" size={22} /></button>
+            </form>
+            <div className="oxus-hero-links">
+              <Link to="/categories?category=all">{t('Browse the collection')}<Icon name="arrowRight" size={17} /></Link>
+              <span>{t('For students and teachers')}</span>
             </div>
           </div>
-
-          <section className="col-12 d-lg-none mobile-featured" aria-labelledby="mobile-featured-title">
-            <h2 id="mobile-featured-title">{t("Recommended books")}</h2>
-            {isLoading && <p role="status" className="mobile-featured-status">{t("Loading…")}</p>}
-            {error && <p role="alert" className="mobile-featured-status">{t(error)}</p>}
-            {!isLoading && !error && recommendedBooks.length === 0 && (
-              <p className="mobile-featured-status">{t("No books have been recommended yet.")}</p>
-            )}
-            {recommendedBooks.length > 0 && (
-              <ul className="mobile-featured-list">
-                {recommendedBooks.map(book => (
-                  <li key={book.id}>
-                    <button type="button" className="mobile-featured-book" onClick={() => setSelectedBook(book)}>
-                      <span className="mobile-featured-cover">
-                        {book.cover_image_id?.url ? (
-                          <img src={book.cover_image_id.url} alt="" loading="lazy" />
-                        ) : <span aria-hidden="true"><Icon name="book" size={28} /></span>}
-                      </span>
-                      <span className="mobile-featured-title">{book.title}</span>
-                      {book.author_ids?.[0] && <span className="mobile-featured-author">{book.author_ids[0].name}</span>}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <section className="oxus-reading-room" aria-labelledby="reading-room-title">
+            <div className="reading-room-heading"><span className="oxus-section-number" aria-hidden="true">01 /</span><h2 id="reading-room-title">{t('The reading room')}</h2><span className="reading-room-line" /></div>
+            {loading ? <div className="reading-room-state" role="status"><Icon name="book" size={38} /><p>{t('Loading recommended books…')}</p></div>
+              : error ? <div className="reading-room-state"><Icon name="warning" size={32} /><p role="alert">{t(error)}</p><button type="button" onClick={() => setAttempt(value => value + 1)}>{t('Try again')}</button></div>
+                : books.length ? <AnimatedBook key={attempt} books={books} onOpen={setSelectedBook} suspended={selectedBook !== null} />
+                  : <div className="reading-room-state"><Icon name="book" size={38} /><p>{t('No books have been recommended yet.')}</p><Link to="/categories?category=all">{t('Browse the collection')} →</Link></div>}
+            <p className="reading-room-note"><Icon name="star" size={14} />{t('Selected by your librarian')}</p>
           </section>
-
-          {/* Right Carousel - Desktop Only */}
-          <div className="col-lg-6 d-none d-lg-block">
-            {isLoading && (
-              <div className="text-center text-white p-5">
-                <div className="spinner-border" role="status">
-                  <span className="visually-hidden">{t("Loading…")}</span>
-                </div>
-                <p className="mt-3">{t("Loading recommended books…")}</p>
-              </div>
-            )}
-            {error && (
-              <div className="alert alert-warning text-center" role="alert">
-                {t(error)}
-              </div>
-            )}
-            {!isLoading && !error && recommendedBooks.length > 0 && (
-              <div 
-                className="carousel-3d"
-                onMouseEnter={() => setIsPaused(true)}
-                onMouseLeave={() => setIsPaused(false)}
-              >
-                {/* Navigation Buttons */}
-                <div className="carousel-navigation">
-                  <button 
-                    className="carousel-nav nav-prev"
-                    aria-label={t("Previous book")}
-                    onClick={prevSlide}
-                    disabled={isTransitioning}
-                  >
-                    <span>‹</span>
-                  </button>
-                  <button 
-                    className="carousel-nav nav-next"
-                    aria-label={t("Next book")}
-                    onClick={nextSlide}
-                    disabled={isTransitioning}
-                  >
-                    <span>›</span>
-                  </button>
-                </div>
-
-                {/* 3D Carousel Container */}
-                <div className="carousel-container">
-                  <div className="carousel-stage">
-                    {recommendedBooks.map((book, index) => {
-                      const position = (index - currentSlide + recommendedBooks.length) % recommendedBooks.length;
-                      
-                      let className = "carousel-book";
-                      let style = {};
-                      
-                      switch (position) {
-                        case 0: // Center - Active
-                          className += " center-book active";
-                          style = {
-                            transform: "translateX(-50%) translateZ(0) scale(1)",
-                            left: "50%",
-                            opacity: 1,
-                            zIndex: 10
-                          };
-                          break;
-                        case 1: // Right
-                          className += " right-book";
-                          style = {
-                            transform: "translateX(-50%) translateZ(-200px) rotateY(-35deg) scale(0.8)",
-                            left: "70%",
-                            opacity: 0.8,
-                            zIndex: 5
-                          };
-                          break;
-                        case recommendedBooks.length - 1: // Left
-                          className += " left-book";
-                          style = {
-                            transform: "translateX(-50%) translateZ(-200px) rotateY(35deg) scale(0.8)",
-                            left: "30%",
-                            opacity: 0.8,
-                            zIndex: 5
-                          };
-                          break;
-                        case 2: // Far right
-                          className += " far-right";
-                          style = {
-                            transform: "translateX(-50%) translateZ(-400px) rotateY(-50deg) scale(0.6)",
-                            left: "85%",
-                            opacity: 0.4,
-                            zIndex: 2
-                          };
-                          break;
-                        case recommendedBooks.length - 2: // Far left
-                          className += " far-left";
-                          style = {
-                            transform: "translateX(-50%) translateZ(-400px) rotateY(50deg) scale(0.6)",
-                            left: "15%",
-                            opacity: 0.4,
-                            zIndex: 2
-                          };
-                          break;
-                        default: // Hidden
-                          className += " hidden-book";
-                          style = {
-                            transform: "translateX(-50%) translateZ(-600px) scale(0.4)",
-                            left: "50%",
-                            opacity: 0,
-                            zIndex: 0
-                          };
-                      }
-
-                      return (
-                        <div
-                          key={book.id}
-                          className={className}
-                          style={style}
-                          onClick={() => position !== 0 && goToSlide(index)}
-                        >
-                          <div className="book-card-3d">
-                            <div className="liquid-bg"></div>
-                            <div className="book-cover">
-                              {book.cover_image_id?.url ? (
-                                <img
-                                  src={book.cover_image_id.url}
-                                  alt={book.title}
-                                  className="book-image"
-                                />
-                              ) : (
-                                <div className="book-placeholder">
-                                  <div className="placeholder-icon"><Icon name="library" size={28} /></div>
-                                  <div className="placeholder-text">{t("No Cover")}</div>
-                                </div>
-                              )}
-                              <div className="book-shine"></div>
-                            </div>
-                            <div className="book-info">
-                              <h6 className="book-title">{book.title}</h6>
-                              {book.author_ids && book.author_ids.length > 0 && (
-                                <p className="book-author">{book.author_ids[0].name}</p>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
         </div>
-      </div>
+        <div className="oxus-hero-bottom"><span>{t('Learn. Discover. Grow.')}</span><a href="#library-services">{t('Discover your library')}<span aria-hidden="true">↓</span></a></div>
+      </section>
+      <section id="library-services" className="oxus-services" aria-labelledby="services-title">
+        <div className="oxus-services-heading"><p className="oxus-eyebrow">{t('Your academic companion')}</p><h2 id="services-title">{t('More than a collection.')}</h2><p>{t('The resources you need, with a simpler way to find them.')}</p></div>
+        <div className="oxus-service-grid">
+          <Link className="oxus-service" to="/categories?category=all"><Icon name="library" size={27} /><span className="oxus-service-number">01</span><h3>{t('Explore the collection')}</h3><p>{t('Search books by subject, author or publisher and see which copies are available.')}</p><span className="oxus-service-link">{t('Open catalog')}<Icon name="arrowRight" size={18} /></span></Link>
+          <Link className="oxus-service" to="/account"><Icon name="users" size={27} /><span className="oxus-service-number">02</span><h3>{t('Your library account')}</h3><p>{t('Keep track of your borrowed book, check its due date and request your next read.')}</p><span className="oxus-service-link">{t('My account')}<Icon name="arrowRight" size={18} /></span></Link>
+          <div className="oxus-service"><Icon name="building" size={27} /><span className="oxus-service-number">03</span><h3>{t('Here to help you')}</h3><p>{t('Ask your librarian for help finding a book or setting up your student or teacher account.')}</p><span className="oxus-service-footnote">{t('Visit the university library')}</span></div>
+        </div>
+      </section>
+      <section className="oxus-campus" aria-labelledby="campus-title">
+        <img src={`${import.meta.env.BASE_URL}branding/oxus-campus.jpg`} alt="" loading="lazy" width="1600" height="900" />
+        <div><p className="oxus-eyebrow">OXUS UNIVERSITY</p><h2 id="campus-title">{t('Part of your university.')}<br /><em>{t('Part of your journey.')}</em></h2><p>{t('Supporting learning, teaching and curiosity across our university community.')}</p><a href="https://oxusuniversity.uz/" target="_blank" rel="noopener noreferrer">{t('Visit Oxus University')}<Icon name="arrowRight" size={18} /></a></div>
+      </section>
+      <footer className="oxus-footer"><Link to="/" aria-label={t('Oxus University Library')}><img src={`${import.meta.env.BASE_URL}branding/oxus-university-logo.png`} width="1920" height="541" alt="OXUS University" /></Link><span>{t('Oxus University Library')}</span><span>© {new Date().getFullYear()} OXUS University</span></footer>
       {selectedBook && <BookPopup book={selectedBook} onClose={() => setSelectedBook(null)} />}
     </div>
   );
 }
-
 export default Main;

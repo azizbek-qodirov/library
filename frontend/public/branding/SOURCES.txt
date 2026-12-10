@@ -1,0 +1,9 @@
+Oxus University branding assets
+
+Logo: https://oxusuniversity.uz/assets/logo-Bpp2794u.png
+Campus image: https://oxusuniversity.uz/assets/hero-campus-B8FcpH3f.jpg
+Source website: https://oxusuniversity.uz/
+Retrieved: 2026-12-01
+
+The logo is used as the university identifier and retains its original proportions and colors.
+Font licenses are included beside the local font assets in src/assets/fonts.

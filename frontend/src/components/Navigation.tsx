@@ -24,12 +24,20 @@ function Navigation() {
   }, []);
 
   useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMenuOpen(false);
+        navRef.current?.querySelector<HTMLButtonElement>('.navbar-toggler')?.focus();
+      }
+    };
     if (isMenuOpen) {
       document.addEventListener("mousedown", handleClickOutside);
+      document.addEventListener('keydown', closeOnEscape);
     }
 
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener('keydown', closeOnEscape);
     };
   }, [isMenuOpen, handleClickOutside]);
 
@@ -42,10 +50,12 @@ function Navigation() {
         {/* Brand */}
         <Link
           to="/"
-          className="navbar-brand fw-bold text-decoration-none"
+          className="navbar-brand public-university-brand text-decoration-none"
+          aria-label={t('Oxus University Library')}
           onClick={handleNavClick}
         >
-          {t("Oxus Library")}
+          <img src={`${import.meta.env.BASE_URL}branding/oxus-university-logo.png`} alt="OXUS University" width="1920" height="541" />
+          <span>{t('Library')}</span>
         </Link>
 
         {/* Nav links */}
@@ -68,14 +78,14 @@ function Navigation() {
             </li>
             <li className="nav-item">
               <Link
-                to="/categories"
+                to="/categories?category=all"
                 aria-current={location.pathname === "/categories" ? "page" : undefined}
                 className={`nav-link fw-semibold text-decoration-none ${
                   location.pathname === "/categories" ? "active" : ""
                 }`}
                 onClick={handleNavClick}
               >
-                {t("Categories")}
+                {t('Book catalog')}
               </Link>
             </li>
           </ul>
