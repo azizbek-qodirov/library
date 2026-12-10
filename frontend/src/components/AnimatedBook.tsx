@@ -6,7 +6,7 @@ import { Icon } from '../../../shared/Icon';
 import type { Book } from './types';
 
 const TURN_DURATION = 1500;
-const AUTO_INTERVAL = 6000;
+const AUTO_INTERVAL = 4000;
 type Direction = 1 | -1;
 type Turn = { direction: Direction; next: number; dragging: boolean; duration: number };
 type Spread = { index: number; turn: Turn | null };

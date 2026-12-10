@@ -9,10 +9,10 @@ fonts, and campus imagery as the librarian panel. Its reading-room display adapt
 the supplied open-book design to live recommendations, cover images, availability,
 and book details. It retains the supplied Reading Room's 24 hinged strips, cosine
 easing, asymmetric paper curvature, per-strip lighting and moving cast shadow.
-Turns last 1.5 seconds, start every six seconds and reverse at the end of the list.
+Turns last 1.5 seconds, start every four seconds and reverse at the end of the list.
 Page animation is always enabled, including on Windows devices requesting reduced
 motion. There is no animation checkbox or saved off setting. Hovering over the
-book pauses automatic turns; leaving starts a fresh six-second interval. Manual
+book pauses automatic turns; leaving starts a fresh four-second interval. Manual
 arrows and dragging stay animated while hovered. Keyboard focus, an open details
 dialog, and a hidden browser tab also suspend automatic turns.
 Dragging follows the pointer continuously; releasing after a quarter-page turn
@@ -25,7 +25,7 @@ with Playwright available (`CHROMIUM_EXECUTABLE_PATH` can select system Chromium
 This read-only suite uses browser fixtures for animation, responsive layouts,
 localization, search/sign-in links, missing covers and error recovery. Set
 `QA_BROWSER=firefox` to run it in Playwright Firefox. The suite checks the
-six-second cadence, hover pause/resume, and always-on animation even with a
+four-second cadence, hover pause/resume, and always-on animation even with a
 reduced-motion device preference or an old saved off setting.
 
 ## Run locally

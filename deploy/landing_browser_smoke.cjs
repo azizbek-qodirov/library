@@ -43,8 +43,8 @@ const books = [
       assert.equal(await book.getAttribute('data-book-id'), books[0].id, 'hover pauses automatic turns');
       assert.equal(await page.locator('.reading-leaf').count(), 0);
       await page.mouse.move(0, 0);
-      await page.clock.runFor(5900);
-      assert.equal(await page.locator('.reading-leaf').count(), 0, 'no automatic turn before six seconds');
+      await page.clock.runFor(3900);
+      assert.equal(await page.locator('.reading-leaf').count(), 0, 'no automatic turn before four seconds');
       await page.clock.runFor(200);
       assert.equal(await book.getAttribute('data-turn-direction'), 'left');
       assert.equal(await page.locator('.reading-leaf').count(), 1);
@@ -53,11 +53,11 @@ const books = [
       assert.notEqual(await page.locator('.reading-curl-segment').nth(1).evaluate(element => element.style.transform), 'rotateY(0deg)');
       await page.clock.runFor(1600);
       assert.equal(await book.getAttribute('data-book-id'), books[1].id);
-      await page.clock.runFor(4150);
+      await page.clock.runFor(2150);
       assert.equal(await book.getAttribute('data-turn-direction'), 'left');
       await page.clock.runFor(1600);
       assert.equal(await book.getAttribute('data-book-id'), books[2].id);
-      await page.clock.runFor(4400);
+      await page.clock.runFor(2400);
       assert.equal(await book.getAttribute('data-turn-direction'), 'right');
       await page.clock.runFor(1600);
       assert.equal(await book.getAttribute('data-book-id'), books[1].id, 'autoplay reverses at the last book');
@@ -142,7 +142,7 @@ const books = [
       await page.reload(); await page.locator('.reading-book').waitFor();
       assert.equal(await book.getAttribute('data-animate'), 'true', 'always-on behavior survives refresh and legacy saved-off preferences');
       await page.mouse.move(0, 0);
-      await page.clock.runFor(5900);
+      await page.clock.runFor(3900);
       assert.equal(await book.getAttribute('data-book-id'), books[0].id);
       await page.clock.runFor(200); await page.clock.runFor(1600);
       assert.equal(await book.getAttribute('data-book-id'), books[1].id);
@@ -160,7 +160,7 @@ const books = [
       mode = 'normal'; await page.getByRole('button', { name: t('Try again', lang), exact: true }).click();
       await page.locator('.reading-book').waitFor();
       assert.deepEqual(errors, []);
-      console.log(`${browserName}/${lang}: 24-strip curl, automatic/reverse/manual turns, drag completion/rollback/cancellation, queued turns, six-second autoplay, hover pause/resume, keyboard, responsive layout, search, login, always-on animation, broken covers, empty/error/retry passed`);
+      console.log(`${browserName}/${lang}: 24-strip curl, automatic/reverse/manual turns, drag completion/rollback/cancellation, queued turns, four-second autoplay, hover pause/resume, keyboard, responsive layout, search, login, always-on animation, broken covers, empty/error/retry passed`);
       await context.close();
     }
   } finally { await browser.close(); }
