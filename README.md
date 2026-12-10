@@ -7,9 +7,14 @@ The public React app serves the catalog. The librarian React app manages books, 
 The catalog homepage uses the same Oxus logo, navy/blue palette, locally hosted
 fonts, and campus imagery as the librarian panel. Its reading-room display adapts
 the supplied open-book design to live recommendations, cover images, availability,
-and book details. Pages turn every 2.5 seconds and reverse at the end of the list.
+and book details. It retains the supplied Reading Room's 24 hinged strips, cosine
+easing, asymmetric paper curvature, per-strip lighting and moving cast shadow.
+Turns last 1.5 seconds, start every 2.5 seconds and reverse at the end of the list.
 Readers can pause, use the arrow buttons/keyboard, or swipe. Hovering, keyboard
 focus, an open details dialog, and a hidden browser tab suspend automatic turns.
+Dragging follows the pointer continuously; releasing after a quarter-page turn
+completes it, while shorter or cancelled drags settle back over 750 ms. Repeated
+arrow presses queue their destination as in the original animation.
 Reduced-motion settings disable autoplay; manual page changes happen without
 animation. All interface text is provided in Uzbek, English, and Russian.
 
