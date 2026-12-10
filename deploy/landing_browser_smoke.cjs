@@ -1,5 +1,6 @@
 // Read-only browser fixtures for the public landing page; no database writes.
-const { chromium } = require('playwright');
+const { chromium, firefox } = require('playwright');
+const browserName = process.env.QA_BROWSER || 'chromium';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -15,10 +16,10 @@ const books = [
   { id: 'book-3', title: 'AnExtremelyLongUnbrokenBookTitleThatMustNeverOverflowItsPage'.repeat(4), description: 'Long text '.repeat(100), author_ids: [{ id: 'd', name: 'Long Author Name '.repeat(20) }], available_copies: 0 },
 ];
 (async () => {
-  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'], ...(process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH } : {}) });
+  const browser = await (browserName === 'firefox' ? firefox.launch({ headless: true }) : chromium.launch({ headless: true, args: ['--no-sandbox'], ...(process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH } : {}) }));
   try {
     for (const lang of ['en', 'uz', 'ru']) {
-      const context = await browser.newContext();
+      const context = await browser.newContext({ reducedMotion: 'no-preference' });
       await context.addInitScript(lang => localStorage.setItem('oxus-library-language', lang), lang);
       const page = await context.newPage();
       const errors = [];
@@ -26,13 +27,15 @@ const books = [
       let mode = 'normal';
       await page.route('**/api/recommended?**', route => mode === 'error' ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: { recommendeds: (mode === 'empty' ? [] : mode === 'single' ? books.slice(0, 1) : books).map(book => ({ book_id: book })) } }));
       await page.route('**/intentionally-missing-cover.jpg', route => route.fulfill({ status: 404, body: '' }));
-      await page.clock.install();
+      const clockStart = new Date();
+      await page.clock.install({ time: clockStart });
+      await page.clock.pauseAt(new Date(clockStart.getTime() + 60000));
       await page.goto(base);
       await page.locator('.reading-book').waitFor();
       await page.locator('.reading-cover-fallback').first().waitFor();
       const book = page.locator('.reading-book');
       assert.equal(await book.getAttribute('data-book-id'), books[0].id);
-      await page.mouse.move(0, 0);
+      await page.locator('.reading-stage').hover();
       await page.clock.runFor(2600);
       assert.equal(await book.getAttribute('data-turn-direction'), 'left');
       assert.equal(await page.locator('.reading-leaf').count(), 1);
@@ -50,6 +53,7 @@ const books = [
       await page.clock.runFor(1600);
       assert.equal(await book.getAttribute('data-book-id'), books[1].id, 'autoplay reverses at the last book');
       await page.locator('.reading-pause').click();
+      assert.equal(await page.locator('.reading-pause').getAttribute('aria-pressed'), 'true', 'clicking Pause must pause in every browser');
       await page.mouse.move(0, 0);
       await page.locator('#home-book-search').focus();
       await page.clock.runFor(8000);
@@ -78,9 +82,10 @@ const books = [
       await page.mouse.move(bounds.x + bounds.width * .6, startY, { steps: 8 });
       await page.mouse.up(); await page.clock.runFor(850);
       assert.equal(await book.getAttribute('data-book-id'), books[1].id, 'reverse drag completes');
+      await page.locator('.reading-stage').evaluate(element => element.addEventListener('pointerdown', event => { element.dataset.qaPointer = String(event.pointerId); }, { once: true }));
       await page.mouse.move(startX, startY); await page.mouse.down();
       await page.mouse.move(startX - bounds.width * .4, startY, { steps: 6 });
-      await page.locator('.reading-stage').dispatchEvent('pointercancel', { pointerId: 1 });
+      await page.locator('.reading-stage').dispatchEvent('pointercancel', { pointerId: await page.locator('.reading-stage').evaluate(element => Number(element.dataset.qaPointer)) });
       await page.clock.runFor(850); await page.mouse.up();
       assert.equal(await book.getAttribute('data-book-id'), books[1].id, 'interrupted drag settles back even past the threshold');
       await page.getByRole('button', { name: t('Next book', lang), exact: true }).click();
@@ -127,6 +132,27 @@ const books = [
       await page.getByRole('button', { name: t('Next book', lang), exact: true }).click();
       assert.equal(await book.getAttribute('data-book-id'), books[1].id);
       assert.equal(await page.locator('.reading-leaf').count(), 0, 'reduced motion swaps without animation');
+      const animationSetting = page.getByRole('checkbox', { name: t('Animate page turns', lang), exact: true });
+      assert.equal(await animationSetting.isChecked(), false);
+      await page.getByText(t('Your device requests reduced motion. Enable page turns here to see the animation.', lang), { exact: true }).waitFor();
+      await animationSetting.check();
+      assert.equal(await book.getAttribute('data-animate'), 'true');
+      await page.getByRole('button', { name: t('Previous book', lang), exact: true }).click();
+      assert.equal(await page.locator('.reading-curl-segment').count(), 24, 'Windows reduced-motion preference can be explicitly overridden');
+      await page.clock.runFor(1600);
+      assert.equal(await book.getAttribute('data-book-id'), books[0].id);
+      await page.reload(); await page.locator('.reading-book').waitFor();
+      assert.ok(await animationSetting.isChecked(), 'animation choice survives refresh');
+      await page.locator('.reading-pause').click();
+      await page.keyboard.press('Tab');
+      await page.locator('.reading-arrow').last().focus();
+      await page.getByText(t('Automatic turns are paused for keyboard navigation. Press play to resume.', lang), { exact: true }).waitFor();
+      await page.locator('.reading-pause').click();
+      await page.clock.runFor(2700); await page.clock.runFor(1600);
+      assert.notEqual(await book.getAttribute('data-book-id'), books[0].id, 'explicit play works even when its button retains focus');
+      await animationSetting.uncheck();
+      await page.reload(); await page.locator('.reading-book').waitFor();
+      assert.equal(await book.getAttribute('data-animate'), 'false', 'explicit off choice survives refresh');
       mode = 'single'; await page.reload(); await page.locator('.reading-book').waitFor();
       await page.clock.runFor(10000);
       assert.equal(await page.locator('.reading-pause').count(), 0);
@@ -139,7 +165,7 @@ const books = [
       mode = 'normal'; await page.getByRole('button', { name: t('Try again', lang), exact: true }).click();
       await page.locator('.reading-book').waitFor();
       assert.deepEqual(errors, []);
-      console.log(`${lang}: 24-strip curl, automatic/reverse/manual turns, drag completion/rollback/cancellation, queued turns, pause, keyboard, responsive layout, search, login, reduced motion, broken covers, empty/error/retry passed`);
+      console.log(`${browserName}/${lang}: 24-strip curl, automatic/reverse/manual turns, drag completion/rollback/cancellation, queued turns, pause, keyboard, responsive layout, search, login, reduced motion, broken covers, empty/error/retry passed`);
       await context.close();
     }
   } finally { await browser.close(); }

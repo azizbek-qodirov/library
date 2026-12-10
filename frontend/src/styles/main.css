@@ -33,7 +33,8 @@
 .reading-room-state button { padding: 9px 20px; color: #143352; background: white; border: 1px solid #b9cbdc; border-radius: 4px; }
 .reading-showcase { position: relative; }
 .reading-stage { padding: 12px 8px 28px; touch-action: pan-y; user-select: none; }
-.reading-book { position: relative; width: 100%; aspect-ratio: 1.408; perspective: 2600px; perspective-origin: 50% 40%; isolation: isolate; container-type: inline-size; animation: reading-book-rise 1.3s cubic-bezier(.2,.7,.2,1) both; }
+.reading-book { position: relative; width: 100%; aspect-ratio: 1.408; perspective: 2600px; perspective-origin: 50% 40%; isolation: isolate; container-type: inline-size; }
+.reading-book[data-animate="true"] { animation: reading-book-rise 1.3s cubic-bezier(.2,.7,.2,1) both; }
 .reading-binding { position: absolute; inset: -2% -1.9%; z-index: -1; border-radius: 5px; background: #143352; box-shadow: 0 32px 35px -24px #0d1a2670, inset 0 0 0 1px #ffffff30; }
 .reading-binding::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #0d1a26; }
 .reading-page { position: absolute; top: 0; width: 50%; height: 100%; background: #f8f4ea; }
@@ -113,8 +114,14 @@
 @media (max-width: 640px) { .oxus-hero { padding: 132px 22px 0; } .oxus-intro h1 { font-size: clamp(2.15rem, 7.8vw, 3rem); } .oxus-intro-copy { font-size: .88rem; } .oxus-eyebrow { font-size: .6rem; letter-spacing: .1em; } .oxus-hero-inner { gap: 44px; } .oxus-hero-links { font-size: .68rem; } .oxus-hero-links > span { padding-left: 0; border: 0; } .oxus-reading-room { padding: 0; } .reading-room-heading { margin-bottom: 22px; } .reading-pause { right: 0; } .reading-controls { gap: 12px; padding-right: 30px; } .oxus-hero-bottom { font-size: .6rem; } .oxus-hero-bottom > span { letter-spacing: .04em; } .oxus-services { padding: 50px 22px; } .oxus-service-grid { grid-template-columns: 1fr; } .oxus-service, .oxus-service:first-child { padding: 26px 0; border-right: 0; border-bottom: 1px solid #dee6ed; } .oxus-service > svg { margin-bottom: 20px; } .oxus-service p { max-width: none; } .oxus-service-number { right: 5px; } .oxus-campus { grid-template-columns: 1fr; } .oxus-campus > img { min-height: 240px; max-height: 300px; } .oxus-campus > div { padding: 40px 22px; } .oxus-footer { padding: 28px 22px; gap: 16px; } .oxus-footer > span:last-child { width: 100%; margin-left: 0; } }
 @media (max-width: 480px) { .reading-description { display: none; } .reading-details { gap: 2.5cqw; } .reading-detail-rule { margin-block: 1cqw; } .reading-author { -webkit-line-clamp: 2; } .reading-book-facts { gap: 3cqw; } .reading-controls { gap: 10px; } .reading-caption { min-width: 130px; } .reading-room-state { min-height: 260px; } .oxus-catalog-search input { font-size: 16px; } .oxus-catalog-search { padding-left: 12px; } }
 @media (max-width: 350px) { .oxus-hero { padding-inline: 16px; } .reading-caption { min-width: 115px; } .reading-controls { gap: 6px; } .reading-open { font-size: .65rem; } .reading-details h3 { -webkit-line-clamp: 2; } }
-@media (prefers-reduced-motion: reduce) { .reading-book { animation: none !important; } .oxus-home *, .oxus-home *::before, .oxus-home *::after { scroll-behavior: auto !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .oxus-home *, .oxus-home *::before, .oxus-home *::after { scroll-behavior: auto !important; transition: none !important; } }
 /* Long translated headings must fit narrow phones and grid columns. */
 .oxus-campus > div, .oxus-intro { min-width: 0; }
 .oxus-campus h2, .oxus-intro h1 { overflow-wrap: anywhere; }
 @media (max-width: 640px) { .oxus-campus h2 { font-size: clamp(1.55rem, 6.4vw, 1.9rem); } }
+
+.reading-motion-settings { margin-top: 14px; text-align: center; font-size: .7rem; color: #52667a; }
+.reading-motion-settings label { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+.reading-motion-settings input { width: 16px; height: 16px; accent-color: #176fc2; cursor: pointer; }
+.reading-motion-settings p { max-width: 400px; margin: 5px auto 0; line-height: 1.6; }
+.reading-motion-settings input:focus-visible { outline: 2px solid #176fc2; outline-offset: 4px; }

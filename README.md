@@ -10,18 +10,28 @@ the supplied open-book design to live recommendations, cover images, availabilit
 and book details. It retains the supplied Reading Room's 24 hinged strips, cosine
 easing, asymmetric paper curvature, per-strip lighting and moving cast shadow.
 Turns last 1.5 seconds, start every 2.5 seconds and reverse at the end of the list.
-Readers can pause, use the arrow buttons/keyboard, or swipe. Hovering, keyboard
-focus, an open details dialog, and a hidden browser tab suspend automatic turns.
+Readers can pause, use the arrow buttons/keyboard, or swipe. Mouse interaction
+briefly delays automatic turns; leaving the pointer over the book or a clicked
+arrow no longer stops playback indefinitely. Keyboard focus, an open details
+dialog, and a hidden browser tab suspend automatic turns. Keyboard pauses show a
+message, and Play resumes even while its button remains focused.
 Dragging follows the pointer continuously; releasing after a quarter-page turn
 completes it, while shorter or cancelled drags settle back over 750 ms. Repeated
 arrow presses queue their destination as in the original animation.
-Reduced-motion settings disable autoplay; manual page changes happen without
-animation. All interface text is provided in Uzbek, English, and Russian.
+The **Animate page turns** checkbox makes the motion setting visible. By default,
+the library follows the device's reduced-motion preference (including Windows
+Animation effects), explains when it disables animation, and allows an explicit
+override here without changing system settings. Animation and Play/Pause choices
+survive refresh. With animation off, manual arrows swap immediately and autoplay
+is disabled. All interface text is provided in Uzbek, English, and Russian.
 
 After building and starting the stack, run `node deploy/landing_browser_smoke.cjs`
 with Playwright available (`CHROMIUM_EXECUTABLE_PATH` can select system Chromium).
 This read-only suite uses browser fixtures for animation, responsive layouts,
-localization, search/sign-in links, missing covers and error recovery.
+localization, search/sign-in links, missing covers and error recovery. Set
+`QA_BROWSER=firefox` to run it in Playwright Firefox. The suite also emulates
+reduced motion, enables the override, reloads saved preferences, and checks that
+hovering and focused playback controls do not freeze automatic turns.
 
 ## Run locally
 

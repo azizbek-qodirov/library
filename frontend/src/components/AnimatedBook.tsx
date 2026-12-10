@@ -7,6 +7,14 @@ import type { Book } from './types';
 
 const TURN_DURATION = 1500;
 const AUTO_INTERVAL = 2500;
+const MOTION_KEY = 'oxus-library-page-motion';
+const AUTOPLAY_KEY = 'oxus-library-page-autoplay';
+function savedPreference(key: string) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function savePreference(key: string, value: string) {
+  try { localStorage.setItem(key, value); } catch { /* The choice still works for this visit. */ }
+}
 type Direction = 1 | -1;
 type Turn = { direction: Direction; next: number; dragging: boolean; duration: number };
 type Spread = { index: number; turn: Turn | null };
@@ -64,13 +72,27 @@ export default function AnimatedBook({ books, onOpen, suspended }: { books: Book
   const wanted = useRef(0);
   const engine = useRef<PageCurl | null>(null);
   const cast = useRef<HTMLDivElement>(null);
-  const [paused, setPaused] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
+  const [paused, setPaused] = useState(() => savedPreference(AUTOPLAY_KEY) === 'off');
+  const [keyboardFocused, setKeyboardFocused] = useState(false);
+  const [motion, setMotion] = useState(() => savedPreference(MOTION_KEY));
   const [visible, setVisible] = useState(!document.hidden);
   const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const direction = useRef<Direction>(1);
   const pointer = useRef<Drag | null>(null);
+  const lastInteraction = useRef(-Infinity);
+  const inputMethod = useRef<'pointer' | 'keyboard'>('pointer');
+  const animate = motion === 'on' || (motion !== 'off' && !reduced);
+
+  const chooseMotion = (enabled: boolean) => {
+    const value = enabled ? 'on' : 'off';
+    setMotion(value); savePreference(MOTION_KEY, value);
+  };
+  const toggleAutoplay = () => {
+    const nextPaused = !(paused || keyboardFocused);
+    setPaused(nextPaused); savePreference(AUTOPLAY_KEY, nextPaused ? 'off' : 'on');
+    setKeyboardFocused(false);
+    lastInteraction.current = -Infinity;
+  };
 
   useEffect(() => {
     // The original HTML already had every cover on its stacked leaves. Decode
@@ -83,6 +105,12 @@ export default function AnimatedBook({ books, onOpen, suspended }: { books: Book
       void image.decode().catch(() => { /* The rendered cover supplies a fallback. */ });
     });
   }, [books]);
+
+  useEffect(() => {
+    const keyboard = () => { inputMethod.current = 'keyboard'; };
+    document.addEventListener('keydown', keyboard, true);
+    return () => document.removeEventListener('keydown', keyboard, true);
+  }, []);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -105,7 +133,7 @@ export default function AnimatedBook({ books, onOpen, suspended }: { books: Book
     const state = current.current;
     if (!state.turn) return;
     const index = commit ? state.turn.next : state.index;
-    if (state.turn.dragging) { wanted.current = index; pointer.current = null; }
+    if (state.turn.dragging) { wanted.current = index; pointer.current = null; lastInteraction.current = performance.now(); }
     update({ index, turn: null });
   }, [update]);
 
@@ -120,37 +148,38 @@ export default function AnimatedBook({ books, onOpen, suspended }: { books: Book
 
   const move = useCallback((requested?: Direction) => {
     const state = current.current;
-    if (books.length < 2 || state.turn?.dragging || (!requested && (state.turn || pointer.current))) return;
+    if (books.length < 2 || state.turn?.dragging || (!requested && (state.turn || pointer.current || performance.now() - lastInteraction.current < AUTO_INTERVAL))) return;
+    if (requested) lastInteraction.current = performance.now();
     let step = requested ?? direction.current;
     if (!requested && (state.index + step < 0 || state.index + step >= books.length)) step = step === 1 ? -1 : 1;
     wanted.current = Math.max(0, Math.min(books.length - 1, (requested ? wanted.current : state.index) + step));
-    if (reduced && !state.turn) update({ index: wanted.current, turn: null });
+    if (!animate && !state.turn) update({ index: wanted.current, turn: null });
     else if (!state.turn && state.index !== wanted.current) begin(wanted.current > state.index ? 1 : -1);
-  }, [books.length, reduced, begin, update]);
+  }, [books.length, animate, begin, update]);
 
   useEffect(() => {
-    if (paused || hovered || focused || suspended || reduced || !visible || books.length < 2) return;
+    if (paused || keyboardFocused || suspended || !animate || !visible || books.length < 2) return;
     const timer = window.setInterval(() => move(), AUTO_INTERVAL);
     return () => clearInterval(timer);
-  }, [paused, hovered, focused, suspended, reduced, visible, books.length, move]);
+  }, [paused, keyboardFocused, suspended, animate, visible, books.length, move]);
 
   useEffect(() => {
     const curl = engine.current;
     if (!spread.turn) {
       if (wanted.current !== spread.index) {
-        if (reduced) update({ index: wanted.current, turn: null });
+        if (!animate) update({ index: wanted.current, turn: null });
         else begin(wanted.current > spread.index ? 1 : -1);
       }
       return;
     }
-    if (reduced) { finish(true); return; }
+    if (!animate) { finish(true); return; }
     if (!curl) return;
     if (spread.turn.dragging) {
       curl.paint(pointer.current?.progress ?? (spread.turn.direction === 1 ? 0 : 1));
       if (pointer.current?.released) settleDrag(!!pointer.current.cancelled);
     } else curl.animateTo(spread.turn.direction === 1 ? 1 : 0, spread.turn.duration, () => finish(true));
     return () => curl.stop();
-  }, [spread, reduced, begin, finish, settleDrag, update]);
+  }, [spread, animate, begin, finish, settleDrag, update]);
 
   const endPointer = (event: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
     const drag = pointer.current;
@@ -169,11 +198,19 @@ export default function AnimatedBook({ books, onOpen, suspended }: { books: Book
   const right = turning && forward ? nextBook : book;
 
   return <div className="reading-showcase" role="region" aria-roledescription={t('Book carousel')} aria-label={t('Recommended books')}
-    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-    onFocusCapture={() => setFocused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
-    onKeyDown={event => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); move(event.key === 'ArrowRight' ? 1 : -1); } }}>
+    onPointerDownCapture={event => {
+      inputMethod.current = 'pointer';
+      if (!(event.target as Element).closest('.reading-pause')) setKeyboardFocused(false);
+    }}
+    onFocusCapture={event => {
+      if (inputMethod.current === 'keyboard') setKeyboardFocused(true);
+      else if (!event.target.closest('.reading-pause')) setKeyboardFocused(false);
+    }}
+    onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocused(false); }}
+    onKeyDown={event => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); setKeyboardFocused(true); move(event.key === 'ArrowRight' ? 1 : -1); } }}>
     <div className="reading-stage" onPointerDown={event => {
-      if (current.current.turn || suspended || reduced || books.length < 2 || event.button !== 0) return;
+      if (current.current.turn || suspended || !animate || books.length < 2 || event.button !== 0) return;
+      setKeyboardFocused(false);
       pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false, progress: 0 };
       event.currentTarget.setPointerCapture(event.pointerId);
     }} onPointerMove={event => {
@@ -197,7 +234,7 @@ export default function AnimatedBook({ books, onOpen, suspended }: { books: Book
       engine.current?.paint(drag.progress);
       event.preventDefault();
     }} onPointerUp={event => endPointer(event, false)} onPointerCancel={event => endPointer(event, true)}>
-      <div className={`reading-book ${turning ? 'is-turning' : ''}`} data-book-id={book.id} data-turn-direction={turning?.direction === 1 ? 'left' : turning ? 'right' : undefined} data-dragging={turning?.dragging || undefined}>
+      <div className={`reading-book ${turning ? 'is-turning' : ''}`} data-animate={animate} data-book-id={book.id} data-turn-direction={turning?.direction === 1 ? 'left' : turning ? 'right' : undefined} data-dragging={turning?.dragging || undefined}>
         <div className="reading-binding" />
         <div className="reading-page reading-page-left" aria-hidden="true"><Cover key={left.id} book={left} /></div>
         <div className="reading-page reading-page-right" aria-hidden={!!turning}><Details book={right} page={(turning && forward ? turning.next : spread.index) * 2 + 2} /></div>
@@ -209,7 +246,12 @@ export default function AnimatedBook({ books, onOpen, suspended }: { books: Book
       <button type="button" className="reading-arrow" aria-label={t('Previous book')} onClick={() => move(-1)} disabled={spread.index === 0}><span aria-hidden="true">←</span></button>
       <div className="reading-caption"><span className="reading-book-count">{t('Book {current} of {total}', { current: spread.index + 1, total: books.length })}</span><button type="button" className="reading-open" onClick={() => onOpen(book)} disabled={!!turning}>{t('View book details')}<Icon name="arrowRight" size={15} /></button></div>
       <button type="button" className="reading-arrow" aria-label={t('Next book')} onClick={() => move(1)} disabled={spread.index === books.length - 1}><span aria-hidden="true">→</span></button>
-      {books.length > 1 && !reduced && <button type="button" className="reading-pause" aria-label={t(paused ? 'Resume automatic page turns' : 'Pause automatic page turns')} aria-pressed={paused} onClick={() => setPaused(value => !value)}><span aria-hidden="true">{paused ? '▷' : 'Ⅱ'}</span></button>}
+      {books.length > 1 && animate && <button type="button" className="reading-pause" aria-label={t(paused || keyboardFocused ? 'Resume automatic page turns' : 'Pause automatic page turns')} aria-pressed={paused || keyboardFocused} onClick={toggleAutoplay}><span aria-hidden="true">{paused || keyboardFocused ? '▷' : 'Ⅱ'}</span></button>}
+    </div>
+    <div className="reading-motion-settings">
+      <label><input type="checkbox" checked={animate} onChange={event => chooseMotion(event.target.checked)} />{t('Animate page turns')}</label>
+      {!animate && <p>{t(reduced && motion !== 'off' ? 'Your device requests reduced motion. Enable page turns here to see the animation.' : 'Page animation is off. Enable it here to turn pages by dragging.')}</p>}
+      {animate && keyboardFocused && <p>{t('Automatic turns are paused for keyboard navigation. Press play to resume.')}</p>}
     </div>
   </div>;
 }

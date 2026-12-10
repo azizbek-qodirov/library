@@ -1,4 +1,8 @@
 export const messages = {
+  "Animate page turns": {"en": "Animate page turns", "uz": "Sahifalarni animatsiya bilan varaqlash", "ru": "Анимировать перелистывание"},
+  "Your device requests reduced motion. Enable page turns here to see the animation.": {"en": "Your device requests reduced motion. Enable page turns here to see the animation.", "uz": "Qurilmangiz kamroq harakatni so‘ramoqda. Animatsiyani ko‘rish uchun varaqlashni shu yerda yoqing.", "ru": "На устройстве включено уменьшение движения. Включите перелистывание здесь, чтобы видеть анимацию."},
+  "Page animation is off. Enable it here to turn pages by dragging.": {"en": "Page animation is off. Enable it here to turn pages by dragging.", "uz": "Sahifa animatsiyasi o‘chiq. Sahifalarni tortib varaqlash uchun uni shu yerda yoqing.", "ru": "Анимация страниц выключена. Включите её здесь, чтобы перелистывать перетаскиванием."},
+  "Automatic turns are paused for keyboard navigation. Press play to resume.": {"en": "Automatic turns are paused for keyboard navigation. Press play to resume.", "uz": "Klaviatura bilan boshqarish uchun avtomatik varaqlash to‘xtatildi. Davom ettirish uchun ijro tugmasini bosing.", "ru": "Автоперелистывание приостановлено для управления с клавиатуры. Нажмите «Воспроизвести», чтобы продолжить."},
   "Oxus University Library": {"en": "Oxus University Library", "uz": "Oxus universiteti kutubxonasi", "ru": "Библиотека Университета Oxus"},
   "Library": {"en": "Library", "uz": "Kutubxona", "ru": "Библиотека"},
   "Book catalog": {"en": "Book catalog", "uz": "Kitoblar katalogi", "ru": "Каталог книг"},
